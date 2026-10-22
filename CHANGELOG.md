@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.8 — 2026-10-22
+
+- Expose explicit on-demand timing targets for Booty Diagnostics without idle scanning or memory measurements.
+
 ## 0.1.0-dev.7 — 2026-10-09
 
 - Use current Booty names for shared window components.
