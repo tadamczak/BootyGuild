@@ -16,7 +16,7 @@ Use **Profile → General** to add, save, load, delete or export named settings 
 
 Settings and guild dialogs open above the window that launched them, including in standalone mode.
 
-Member details open beside the integrated Guild window, with values directly after their labels. Promotion and demotion act immediately when your rank permits; removing a member still asks for confirmation.
+Member details open beside the integrated Guild window, with complete labels, compact values and spaced note fields. Promotion and demotion act immediately when your rank permits; removing a member still asks for confirmation. When **Use Booty logo** is enabled, click that logo in the integrated Guild tab to open settings.
 
 Failed startup or Resume reports its reason. Retry cleanup before resuming when Guild cannot release its previous resources safely; stored guild data is retained.
 

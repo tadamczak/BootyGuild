@@ -594,7 +594,7 @@ end
 
 local rosterFieldNames = { notes = "publicNote", officer = "officerNote" }
 function RosterManagement.MeasureColumns(page, columns, members, available)
-    if page.nativeGuildTab then Booty.Modules.NativeGuildLayout.Columns(columns,available);return end
+    if page.nativeGuildTab then Booty.Modules.NativeGuildLayout.Columns(columns,available,page.statusMode);return end
     if not page.columnMeasure then
         page.columnMeasure = Booty.UI.Components.CreateLabel(page, nil, "OVERLAY", "GameFontHighlightSmall")
         page.columnMeasure:Hide()
@@ -649,7 +649,7 @@ function RosterManagement.ApplyRowColumns(row, columns, tableWidth)
         local cell = row[column.key]
         cell:ClearAllPoints()
         cell:SetPoint("TOPLEFT", row, "TOPLEFT", columnX + (column.leftInset or (column.key == "name" and 7 or 0)), column.topInset or -1)
-        cell:SetWidth(math.max(1, width - (column.leftInset or 0) - (column.rightInset or (column.key == "name" and 14 or 6))))
+        cell:SetWidth(column.cellWidth or math.max(1, width - (column.leftInset or 0) - (column.rightInset or (column.key == "name" and 14 or 6))))
         cell:Show()
         columnX = columnX + width + (column.gapAfter or 0)
     end
@@ -695,7 +695,7 @@ function RosterManagement.LayoutColumns(page, rows, columns, tableWidth, headerY
             local cell = rows[rowIndex][column.key]
             cell:ClearAllPoints()
             cell:SetPoint("TOPLEFT", rows[rowIndex], "TOPLEFT", columnX + (column.leftInset or (column.key == "name" and 7 or 0)), column.topInset or -1)
-            cell:SetWidth(math.max(1, width - (column.leftInset or 0) - (column.rightInset or (column.key == "name" and 14 or 6))))
+            cell:SetWidth(column.cellWidth or math.max(1, width - (column.leftInset or 0) - (column.rightInset or (column.key == "name" and 14 or 6))))
             cell:Show()
         end
         columnX = columnX + width + (column.gapAfter or 0)

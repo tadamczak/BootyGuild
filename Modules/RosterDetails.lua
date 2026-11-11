@@ -10,19 +10,23 @@ end
 
 local function MatchSmallLabel(label, reference)
     local font, size, flags = reference:GetFont()
+    if GameFontNormalSmall and GameFontNormalSmall.GetFont then font,size,flags=GameFontNormalSmall:GetFont() end
     label:SetFont(font, size, flags)
     label:SetJustifyH("LEFT")
 end
 
 local function MatchDetailValue(label, reference)
     local font, size, flags = reference:GetFont()
+    if GameFontNormalSmall and GameFontNormalSmall.GetFont then font,size,flags=GameFontNormalSmall:GetFont() end
     label:SetFont(font, size + 2, flags)
     label:SetJustifyH("LEFT")
 end
 
 local function PlaceDetailValue(window, label, value, y, text)
     label:ClearAllPoints(); label:SetPoint("TOPLEFT", window, "TOPLEFT", 12, y); label:SetText(text)
-    label:SetWidth(0); label:SetWidth(math.ceil(label:GetStringWidth())); label:SetHeight(18); label:SetJustifyH("LEFT")
+    -- Native detail captions have one anchor and intrinsic width. Freezing a
+    -- just-measured width can retain clipped glyph metrics on the 1.12 client.
+    label:SetWidth(0); label:SetHeight(18); label:SetJustifyH("LEFT")
     if label.SetWordWrap then label:SetWordWrap(false) end
     value:ClearAllPoints(); value:SetPoint("LEFT", label, "RIGHT", 2, 0); value:SetPoint("RIGHT", window, "RIGHT", -12, 0); value:SetHeight(18); value:SetJustifyH("LEFT")
     if value.SetWordWrap then value:SetWordWrap(false) end
@@ -41,13 +45,15 @@ function Roster.LayoutDetailsWindow(window, member)
     MatchDetailValue(window.lastOnlineValue, window.details.level)
     PlaceDetailValue(window, window.zoneLabel, window.zoneValue, -48, "Zone:")
     window.zoneValue:SetText(member.zone or "Unknown")
-    PlaceDetailValue(window, window.details.rank, window.rankValue, -66, "Rank:")
+    PlaceDetailValue(window, window.details.rank, window.rankValue, -70, "Rank:")
     window.rankValue:SetText(Booty.Services.RankPolicy.GetDisplayName(member.rank or "Unknown"))
-    PlaceDetailValue(window, window.details.lastOnline, window.lastOnlineValue, -84, "Last online:")
+    PlaceDetailValue(window, window.details.lastOnline, window.lastOnlineValue, -92, "Last online:")
     window.lastOnlineValue:SetText(member.online and "Online" or (Roster.FormatLastOnline(member) .. " ago"))
     if member.online then window.lastOnlineValue:SetTextColor(1,1,1) else window.lastOnlineValue:SetTextColor(0.5,0.5,0.5) end
-    window.promoteButton:ClearAllPoints(); window.promoteButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -34, -62)
-    window.demoteButton:ClearAllPoints(); window.demoteButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -10, -62)
+    window.promoteButton:ClearAllPoints(); window.promoteButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -34, -66)
+    window.demoteButton:ClearAllPoints(); window.demoteButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -10, -66)
+    window.rankValue:ClearAllPoints();window.rankValue:SetPoint("LEFT",window.details.rank,"RIGHT",2,0)
+    window.rankValue:SetPoint("RIGHT",window.promoteButton,"LEFT",-6,0)
     local canPromote = Booty.Services.Roster.CanManage("promote", member)
     local canDemote = Booty.Services.Roster.CanManage("demote", member)
     window.promoteButton:SetInactive(not canPromote); window.promoteButton:Show()
@@ -60,16 +66,16 @@ function Roster.LayoutDetailsWindow(window, member)
     MatchSmallLabel(officer.title, window.details.level)
     MatchSmallLabel(public.label, window.details.level); public.label:SetJustifyV("TOP")
     MatchSmallLabel(officer.label, window.details.level); officer.label:SetJustifyV("TOP")
-    public:ClearAllPoints(); public:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -116)
-    public:SetPoint("TOPRIGHT", window, "TOPRIGHT", -12, -116); public:SetHeight(36)
+    public:ClearAllPoints(); public:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -132)
+    public:SetPoint("TOPRIGHT", window, "TOPRIGHT", -12, -132); public:SetHeight(36)
     public.label:ClearAllPoints(); public.label:SetPoint("TOPLEFT", public, "TOPLEFT", 5, -5); public.label:SetPoint("BOTTOMRIGHT", public, "BOTTOMRIGHT", -5, 5)
     public.title:ClearAllPoints(); public.title:SetPoint("BOTTOMLEFT", public, "TOPLEFT", 0, 4)
-    officer:ClearAllPoints(); officer:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -178)
-    officer:SetPoint("TOPRIGHT", window, "TOPRIGHT", -12, -178); officer:SetHeight(36)
+    officer:ClearAllPoints(); officer:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -194)
+    officer:SetPoint("TOPRIGHT", window, "TOPRIGHT", -12, -194); officer:SetHeight(36)
     officer.label:ClearAllPoints(); officer.label:SetPoint("TOPLEFT", officer, "TOPLEFT", 5, -5); officer.label:SetPoint("BOTTOMRIGHT", officer, "BOTTOMRIGHT", -5, 5)
     officer.title:ClearAllPoints(); officer.title:SetPoint("BOTTOMLEFT", officer, "TOPLEFT", 0, 4)
     local canSeeOfficer = Booty.Services.Roster.CanManage("viewOfficerNote")
-    window:SetHeight(canSeeOfficer and 258 or 196)
+    window:SetHeight(canSeeOfficer and 274 or 212)
     window.removeButton:SetWidth(94); window.inviteButton:SetWidth(100)
     if Booty.Services.Roster.CanManage("remove", member) then window.removeButton:Enable() else window.removeButton:Disable() end
     if Booty.Services.Roster.CanManage("group", member) then window.inviteButton:Enable() else window.inviteButton:Disable() end

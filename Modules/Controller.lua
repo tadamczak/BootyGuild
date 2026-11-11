@@ -163,6 +163,7 @@ function Controller.Initialize(host)
     runtime.nativeGuildTab = Guild.Modules.NativeGuildTab.Create({
         isEnabled=function() return not runtime.stopped and Guild.Database.GetSetting("useBootyGuildTab") == true and Controller.IsAvailable() end,
         createView=function(parent) return Controller.CreateRoster(parent,nil,"nativeRoster") end,
+        openSettings=function() if runtime.host and runtime.host.OpenSettings then return runtime.host.OpenSettings() end end,
     })
     runtime.nativeGuildTab:Sync()
     return true

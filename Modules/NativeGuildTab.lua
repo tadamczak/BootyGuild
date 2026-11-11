@@ -14,8 +14,27 @@ function NativeGuildTab.Create(options)
     local controller = {}
     local panel, view, wrapper, previous, binding, selected
     local portrait, portraitOwner, savedTexture, savedCoords, appliedCoords, portraitOwned
+    local logoButton
+
+    local function SyncLogoButton()
+        if not options.openSettings or not portraitOwned or portrait:GetTexture()~=portraitTexture then
+            if logoButton then logoButton:Hide() end
+            return
+        end
+        if not logoButton then
+            logoButton=UI.CreateControl("BootyGuildNativeLogo",panel)
+            logoButton:SetAllPoints(portrait)
+            logoButton:SetScript("OnClick",function()
+                if logoButton:IsVisible() and options.isEnabled() and BootyGuildDB.useBootyGuildLogo==true
+                    and portraitOwned and portrait:GetTexture()==portraitTexture then options.openSettings() end
+            end)
+            UI.AttachTooltip(logoButton,"BootyGuild Settings","Click to open settings.")
+        end
+        logoButton:Show()
+    end
 
     local function RestorePortrait()
+        if logoButton then logoButton:Hide() end
         if not portraitOwned then return end
         local owned = portrait and portrait:GetTexture() == portraitTexture
         if owned and appliedCoords then
@@ -32,7 +51,7 @@ function NativeGuildTab.Create(options)
     end
     local function ApplyPortrait()
         if BootyGuildDB.useBootyGuildLogo ~= true then RestorePortrait(); return end
-        if portraitOwned then return end
+        if portraitOwned then SyncLogoButton();return end
         if portraitOwner ~= FriendsFrame then portrait, portraitOwner = nil, FriendsFrame end
         if not portrait and FriendsFrame.GetRegions then
             -- The stock portrait is an unnamed 60x60 background texture. Find
@@ -55,6 +74,7 @@ function NativeGuildTab.Create(options)
         end
         portrait:SetTexture(portraitTexture)
         portraitOwned = true
+        SyncLogoButton()
     end
 
     local function Enabled() return options.isEnabled() == true end

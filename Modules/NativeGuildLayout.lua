@@ -114,23 +114,34 @@ function Layout.Chrome(page,controls,motd)
     return headerY
 end
 
-function Layout.Columns(columns,available)
-    -- Stock headers start at x20 with 2-unit overlaps. Cell anchors are
-    -- independent: Name x29, Zone x110, Lvl x224 and Class x256.
-    local stock=table.getn(columns)==4 and columns[1].key=="name" and columns[2].key=="zone" and columns[3].key=="level" and columns[4].key=="class"
-    available=math.max(1,available-6)
-    local total=0
+local columnWidths={name=81,zone=118,level=30,class=92,rank=73,notes=88,officer=88,lastOnline=75}
+local columnInsets={name=13,zone=13,level=9,class=11,rank=12,notes=5,officer=5,lastOnline=12}
+function Layout.Columns(columns,available,statusMode)
+    -- Native header spans include the two-unit overlaps. Flexible text columns
+    -- absorb the gutter or space released by hidden columns, keeping cell insets.
+    available=math.max(1,available-(statusMode and 10 or 6))
+    local total,flexible,count=0,0,0
     for _,column in ipairs(columns) do
-        local weight=column.key=="name" and 83 or column.key=="zone" and 119 or column.key=="level" and 32 or column.key=="class" and 92 or 90
-        column.nativeWeight=weight;total=total+weight
+        column.nativeWeight=columnWidths[column.key]
+        column.nativeFlexible=column.key=="zone" or column.key=="notes" or column.key=="officer"
+        total=total+column.nativeWeight
+        if column.nativeFlexible then flexible=flexible+column.nativeWeight;count=count+1 end
     end
-    local used=0
+    local delta,used=available-total,0
+    local proportional=delta<0 and (count==0 or flexible+delta<count*40)
     for index,column in ipairs(columns) do
-        if stock then column.width=index==1 and 81 or index==2 and math.max(1,available-203) or index==3 and 30 or 92
-        else column.width=index==table.getn(columns) and math.max(1,available-used) or math.floor(available*column.nativeWeight/total) end
-        column.leftInset=column.key=="name" and 13 or column.key=="zone" and 13 or column.key=="level" and 9 or column.key=="class" and 11 or 4
-        column.rightInset=column.key=="level" and 1 or 2;column.gapAfter=0;column.topInset=-3
+        local width=column.nativeWeight
+        if proportional then width=width*available/total
+        elseif column.nativeFlexible then width=width+delta*width/flexible
+        elseif count==0 and index==1 then width=width+delta end
+        column.width=index==table.getn(columns) and math.max(1,available-used) or math.max(1,math.floor(width))
+        column.leftInset=columnInsets[column.key];column.rightInset=2;column.gapAfter=0;column.topInset=-3
         used=used+column.width
+    end
+    for index,column in ipairs(columns) do
+        local nextColumn=columns[index+1]
+        column.cellWidth=math.max(1,column.width-column.leftInset+(nextColumn and nextColumn.leftInset-5 or -2))
+        if column.key=="level" then column.cellWidth=math.min(20,column.cellWidth) end
     end
 end
 function Layout.Row(row,settings)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.13 — 2026-11-11
+
+- Keep detail captions at their natural width, use native small typography and separate rows and notes from action buttons.
+- Align every integrated roster column, including optional officer notes and combinations with a scrollbar.
+- Open settings by clicking the Booty logo in the integrated Guild tab.
+
 ## 0.1.0-dev.12 — 2026-11-11
 
 - Match native Guild column margins, filter artwork, selection width and left-aligned MOTD; attach member details closer with compact label/value spacing.
