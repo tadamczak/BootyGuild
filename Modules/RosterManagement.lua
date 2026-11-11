@@ -194,20 +194,6 @@ function RosterManagement.CreateGuildActionHandler(options)
         end
         pendingAction = nil
     end
-    StaticPopupDialogs["BOOTY_GUILD_PROMOTE"] = {
-        bootyProjectTitle = "Promote Guild Member", bootyProjectOwner = options.owner,
-        text = "%s", button1 = "Promote", button2 = "Cancel",
-        OnAccept = function() Finish(GuildPromoteByName, "Promotion") end,
-        OnCancel = function() pendingAction = nil end,
-        timeout = 0, whileDead = 1, hideOnEscape = 1,
-    }
-    StaticPopupDialogs["BOOTY_GUILD_DEMOTE"] = {
-        bootyProjectTitle = "Demote Guild Member", bootyProjectOwner = options.owner,
-        text = "%s", button1 = "Demote", button2 = "Cancel",
-        OnAccept = function() Finish(GuildDemoteByName, "Demotion") end,
-        OnCancel = function() pendingAction = nil end,
-        timeout = 0, whileDead = 1, hideOnEscape = 1,
-    }
     StaticPopupDialogs["BOOTY_GUILD_REMOVE"] = {
         bootyProjectTitle = "Remove Guild Member", bootyProjectOwner = options.owner,
         text = "%s", button1 = "Remove", button2 = "Cancel",
@@ -227,12 +213,11 @@ function RosterManagement.CreateGuildActionHandler(options)
             Booty.UI.Components.ShowOpaquePopup("BOOTY_GUILD_REMOVE", "Remove " .. member.name .. " from the guild?")
             return
         end
-        local direction = action == "promote" and -1 or 1
-        local targetRank = options.findRankName(data, (tonumber(member.rankIndex) or 0) + direction) or "the next rank"
         if action == "promote" or action == "demote" then
-            pendingAction = { name = member.name, action = action }
-            local label = action == "promote" and "Promote" or "Demote"
-            Booty.UI.Components.ShowOpaquePopup(action == "promote" and "BOOTY_GUILD_PROMOTE" or "BOOTY_GUILD_DEMOTE", label .. " " .. member.name .. "?\n" .. (member.rank or "Unknown") .. " -> " .. targetRank)
+            if Booty.Services.Roster.PerformMemberAction(action,member.name) then
+                options.printMessage((action=="promote" and "Promotion" or "Demotion").." requested for "..member.name..".")
+                options.queueRefresh()
+            end
         end
     end
 end
@@ -663,7 +648,7 @@ function RosterManagement.ApplyRowColumns(row, columns, tableWidth)
         local width = column.width or math.floor(tableWidth * column.fraction)
         local cell = row[column.key]
         cell:ClearAllPoints()
-        cell:SetPoint("TOPLEFT", row, "TOPLEFT", columnX + (column.leftInset or (column.key == "name" and 7 or 0)), -1)
+        cell:SetPoint("TOPLEFT", row, "TOPLEFT", columnX + (column.leftInset or (column.key == "name" and 7 or 0)), column.topInset or -1)
         cell:SetWidth(math.max(1, width - (column.leftInset or 0) - (column.rightInset or (column.key == "name" and 14 or 6))))
         cell:Show()
         columnX = columnX + width + (column.gapAfter or 0)
@@ -702,14 +687,14 @@ function RosterManagement.LayoutColumns(page, rows, columns, tableWidth, headerY
         local column = columns[columnIndex]
         local width = column.width or math.floor(tableWidth * column.fraction)
         column.header:ClearAllPoints()
-        column.header:SetPoint("TOPLEFT", page.tablePanel or page, "TOPLEFT", (page.nativeGuildTab and 0 or 6) + columnX, headerY)
-        column.header:SetWidth(math.max(1, width - (page.nativeGuildTab and 0 or column.rightInset or 6)))
+        column.header:SetPoint("TOPLEFT", page.tablePanel or page, "TOPLEFT", (page.nativeGuildTab and 4 or 6) + columnX, headerY)
+        column.header:SetWidth(math.max(1, page.nativeGuildTab and width+(columnIndex<table.getn(columns) and 2 or 0) or width-(column.rightInset or 6)))
         if RosterManagement.GetSettings(page).rosterShowColumnHeaders ~= false then column.header:Show() end
         local rowIndex
         for rowIndex = 1, table.getn(rows) do
             local cell = rows[rowIndex][column.key]
             cell:ClearAllPoints()
-            cell:SetPoint("TOPLEFT", rows[rowIndex], "TOPLEFT", columnX + (column.leftInset or (column.key == "name" and 7 or 0)), -1)
+            cell:SetPoint("TOPLEFT", rows[rowIndex], "TOPLEFT", columnX + (column.leftInset or (column.key == "name" and 7 or 0)), column.topInset or -1)
             cell:SetWidth(math.max(1, width - (column.leftInset or 0) - (column.rightInset or (column.key == "name" and 14 or 6))))
             cell:Show()
         end
@@ -919,7 +904,7 @@ function RosterManagement.RenderList(page, visibleMembers, columns, selectedName
     local body = page.tablePanel or page
     local panelWidth = RosterSpan(page)
     page.rowsHeaderY = headerY
-    local rowsTop = headerY - (RosterManagement.GetSettings(page).rosterShowColumnHeaders == false and 2 or 24)
+    local rowsTop = headerY - (RosterManagement.GetSettings(page).rosterShowColumnHeaders == false and 2 or page.nativeGuildTab and 25 or 24)
     local bottom = 34 + (page.summaryWrap and 22 or 0)
     local panelHeight = page.tablePanelHeight or 0
     if not page.nativeGuildTab and page.tablePanel and page.tablePanel.GetTop and page.tablePanel.GetBottom then

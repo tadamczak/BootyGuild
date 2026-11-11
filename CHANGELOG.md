@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.12 — 2026-11-11
+
+- Match native Guild column margins, filter artwork, selection width and left-aligned MOTD; attach member details closer with compact label/value spacing.
+- Apply promotion and demotion immediately after permission checks; retain removal confirmation.
+- Enable Live tracking by default, preserving saved opt-outs.
+
 ## 0.1.0-dev.11 — 2026-11-11
 
 - Give the integrated Guild tab independent display and member colors, with native-style defaults, bottom MOTD and permission-aware Guild Control.

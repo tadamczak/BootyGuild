@@ -22,9 +22,9 @@ end
 
 local function PlaceDetailValue(window, label, value, y, text)
     label:ClearAllPoints(); label:SetPoint("TOPLEFT", window, "TOPLEFT", 12, y); label:SetText(text)
-    label:SetWidth(82); label:SetHeight(18); label:SetJustifyH("LEFT")
+    label:SetWidth(0); label:SetWidth(math.ceil(label:GetStringWidth())); label:SetHeight(18); label:SetJustifyH("LEFT")
     if label.SetWordWrap then label:SetWordWrap(false) end
-    value:ClearAllPoints(); value:SetPoint("LEFT", label, "RIGHT", 4, 0); value:SetPoint("RIGHT", window, "RIGHT", -12, 0); value:SetHeight(18); value:SetJustifyH("LEFT")
+    value:ClearAllPoints(); value:SetPoint("LEFT", label, "RIGHT", 2, 0); value:SetPoint("RIGHT", window, "RIGHT", -12, 0); value:SetHeight(18); value:SetJustifyH("LEFT")
     if value.SetWordWrap then value:SetWordWrap(false) end
 end
 
@@ -87,6 +87,9 @@ function Roster.UpdateDetailsWindow(page, member)
             if selected then page.rowController.onSelect(selected) end
         end)
         page.detailsWindow = window
+        if page.nativeGuildTab then
+            window:ClearAllPoints();window:SetPoint("TOPLEFT",page.detailsOwner,"TOPRIGHT",-33,-28)
+        end
         window.detailsWindow = true; window.actionPanel = window; window.controller = page.rowController
         -- The shared note editor and permission binding use these reusable value labels.
         window.notes = C.CreateLabel(window, nil, "OVERLAY", "GameFontHighlightSmall"); window.notes:Hide()

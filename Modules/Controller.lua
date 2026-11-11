@@ -260,7 +260,7 @@ function Controller.CreateRoster(parent,host,viewKey)
     requestAction=Roster.CreateGuildActionHandler({
         owner=page,
         getData=CurrentData,getSelectedName=function() return selectedName end,
-        findMember=Guild.Services.Roster.FindMember,findRankName=Guild.Services.Roster.FindRankName,
+        findMember=Guild.Services.Roster.FindMember,
         queueRefresh=function() Scan.Queue(runtime.scan) end,printMessage=Print,
     })
     Roster.AttachInteractions({page=page,exportButton=controls.exportButton,searchBox=shell.searchBox,listController=list,

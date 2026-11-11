@@ -5,6 +5,7 @@ Guild.Modules.NativeGuildLayout=Layout
 local buttonArtwork={normal="Interface\\Buttons\\UI-Panel-Button-Up",pushed="Interface\\Buttons\\UI-Panel-Button-Down",
     disabled="Interface\\Buttons\\UI-Panel-Button-Disabled",highlight="Interface\\Buttons\\UI-Panel-Button-Highlight",coords={0,0.625,0,0.6875}}
 local headerArtwork={path="Interface\\FriendsFrame\\WhoFrame-ColumnTabs",width=62,height=24,inset=5,coords={0,0.96875,0,0.75}}
+local offlineArtwork={path="Interface\\ClassTrainerFrame\\UI-ClassTrainer-FilterBorder",width=128,height=28,inset=12,coords={0,1,0,1}}
 
 function Layout.Font(label)
     if GameFontNormalSmall and GameFontNormalSmall.GetFont then
@@ -21,11 +22,12 @@ end
 function Layout.Summary(page,summary)
     local width=UI.GetFrameSpan(page:GetParent())
     Layout.Font(summary);Layout.Font(page.modeButton.label)
+    summary:SetTextColor(1,.82,0)
     page.modeButton:SetWidth(32);page.modeButton:SetHeight(32)
-    page.modeButton:ClearAllPoints();page.modeButton:SetPoint("BOTTOMRIGHT",page.tablePanel,"BOTTOMRIGHT",0,0)
+    page.modeButton:ClearAllPoints();page.modeButton:SetPoint("BOTTOMRIGHT",page.tablePanel,"BOTTOMRIGHT",-4,1)
     page.modeButton.label:ClearAllPoints();page.modeButton.label:SetPoint("RIGHT",page.modeButton,"LEFT",0,0)
     local available=math.max(1,width-44-page.modeButton.label:GetStringWidth())
-    summary:ClearAllPoints();summary:SetPoint("BOTTOMLEFT",page.tablePanel,"BOTTOMLEFT",6,8)
+    summary:ClearAllPoints();summary:SetPoint("BOTTOMLEFT",page.tablePanel,"BOTTOMLEFT",7,9)
     summary:SetWidth(available);summary:SetHeight(16);summary:SetJustifyV("MIDDLE")
 end
 function Layout.Chrome(page,controls,motd)
@@ -46,13 +48,13 @@ function Layout.Chrome(page,controls,motd)
     page.tablePanelHeight=math.max(0,height-footerHeight-actionsHeight)
     local label,text=page.footer.guild,page.footer.motd
     Layout.Font(label);Layout.Font(text)
-    label:ClearAllPoints();label:SetPoint("TOPLEFT",page.footer,"TOPLEFT",6,-4);label:SetWidth(math.max(1,width-12));label:SetHeight(11)
+    label:ClearAllPoints();label:SetPoint("TOPLEFT",page.footer,"TOPLEFT",7,-4);label:SetWidth(math.max(1,width-14));label:SetHeight(11);label:SetJustifyH("LEFT")
     label:SetText(GUILD_MOTD_LABEL or "Guild Message Of The Day:")
     text:ClearAllPoints();text:SetPoint("TOPLEFT",label,"BOTTOMLEFT",0,-3);text:SetWidth(math.max(1,width-12));text:SetHeight(45)
     text:SetJustifyV("TOP");text:SetText(motd or "")
     local canEdit=Guild.Services.Roster.CanManage("motd")
     page.footer:EnableMouse(canEdit)
-    if canEdit then text:SetTextColor(1,1,1) else text:SetTextColor(.65,.65,.65) end
+    text:SetTextColor(1,1,1)
     controls.refreshButton:Hide()
     local available=math.max(3,width-4)
     local x=0
@@ -81,22 +83,30 @@ function Layout.Chrome(page,controls,motd)
     if table.getn(flow)>0 then toolbar:Show();local used=UI.LayoutFlow(toolbar,flow,6,2,math.max(1,width-12),6);toolbar:SetHeight(used+4);headerY=-used-4
     else toolbar:Hide() end
     local owner=page:GetParent():GetParent()
-    local topWidth=math.max(1,width-55)
+    local topWidth=math.max(1,width-63)
     local showSearch,showOffline=settings.rosterShowSearch~=false,settings.rosterShowOffline~=false
     local offline=controls.showOffline
     local offlineWidth=showOffline and math.min(topWidth,174) or 0
-    local searchWidth=math.max(1,topWidth-offlineWidth-4)
+    local searchWidth=math.max(1,topWidth-offlineWidth)
     if showSearch then
-        controls.searchBox:Show();controls.searchBox:ClearAllPoints();controls.searchBox:SetPoint("TOPLEFT",owner,"TOPLEFT",71,-38)
+        controls.searchBox:Show();controls.searchBox:ClearAllPoints();controls.searchBox:SetPoint("TOPLEFT",owner,"TOPLEFT",79,-38.5)
         controls.searchBox:SetWidth(searchWidth);controls.searchBox:SetHeight(20)
     else controls.searchBox:Hide() end
     Layout.Font(offline.label);offline.label:SetText(SHOW_OFFLINE_MEMBERS or "Show Offline Members")
+    if not page.nativeOfflineSurface then
+        page.nativeOfflineSurface=UI.CreateContainer(nil,page.tablePanel)
+        page.nativeOfflineSurface:SetFrameLevel(page.tablePanel:GetFrameLevel())
+        page.nativeOfflineSurface:EnableMouse(false);UI.SetAtlasSurface(page.nativeOfflineSurface,offlineArtwork)
+        page.nativeOfflineSurface:SetPoint("TOPRIGHT",owner,"TOPRIGHT",-42,-38)
+        page.nativeOfflineSurface:SetWidth(174);page.nativeOfflineSurface:SetHeight(28)
+    end
     if showOffline then
-        offline:Show();offline.label:Show();offline:ClearAllPoints();offline:SetPoint("TOPRIGHT",owner,"TOPRIGHT",-47,-38)
+        page.nativeOfflineSurface:Show()
+        offline:Show();offline.label:Show();offline:ClearAllPoints();offline:SetPoint("TOPRIGHT",owner,"TOPRIGHT",-50,-39.5)
         offline:SetWidth(20);offline:SetHeight(20)
         offline.label:ClearAllPoints();offline.label:SetPoint("RIGHT",offline,"LEFT",-5,1)
-        offline.label:SetWidth(math.max(1,offlineWidth-25));offline.label:SetHeight(20)
-    else offline:Hide();offline.label:Hide() end
+        offline.label:SetWidth(0);offline.label:SetHeight(20);offline.label:SetJustifyH("RIGHT")
+    else offline:Hide();offline.label:Hide();page.nativeOfflineSurface:Hide() end
     controls.filtersLabel:Hide();controls.searchLabel:Hide()
     if page.filterController and ((settings.rosterShowClassFilter==false and page.filterController.classPanel:IsVisible())
         or (settings.rosterShowRankFilter==false and page.filterController.rankPanel:IsVisible())) then page.filterController:Hide() end
@@ -105,6 +115,10 @@ function Layout.Chrome(page,controls,motd)
 end
 
 function Layout.Columns(columns,available)
+    -- Stock headers start at x20 with 2-unit overlaps. Cell anchors are
+    -- independent: Name x29, Zone x110, Lvl x224 and Class x256.
+    local stock=table.getn(columns)==4 and columns[1].key=="name" and columns[2].key=="zone" and columns[3].key=="level" and columns[4].key=="class"
+    available=math.max(1,available-6)
     local total=0
     for _,column in ipairs(columns) do
         local weight=column.key=="name" and 83 or column.key=="zone" and 119 or column.key=="level" and 32 or column.key=="class" and 92 or 90
@@ -112,8 +126,10 @@ function Layout.Columns(columns,available)
     end
     local used=0
     for index,column in ipairs(columns) do
-        column.width=index==table.getn(columns) and math.max(1,available-used) or math.floor(available*column.nativeWeight/total)
-        column.leftInset=column.key=="name" and 7 or 2;column.rightInset=2;column.gapAfter=0
+        if stock then column.width=index==1 and 81 or index==2 and math.max(1,available-203) or index==3 and 30 or 92
+        else column.width=index==table.getn(columns) and math.max(1,available-used) or math.floor(available*column.nativeWeight/total) end
+        column.leftInset=column.key=="name" and 13 or column.key=="zone" and 13 or column.key=="level" and 9 or column.key=="class" and 11 or 4
+        column.rightInset=column.key=="level" and 1 or 2;column.gapAfter=0;column.topInset=-3
         used=used+column.width
     end
 end
@@ -121,7 +137,13 @@ function Layout.Row(row,settings)
     UI.SetAlternatingRowColor(row,settings.rosterBackgroundColor,row.visibleIndex,settings.rosterOddLightness)
     UI.SetRowColor(row,row.memberBackground,(settings.rosterBackgroundOpacity or 0)/100)
     local tint=settings.rosterHoverColor
-    row.hover:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight");row.selection:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+    local width=math.max(1,math.min(298,row:GetWidth()-4))
+    if row.nativeHighlightWidth~=width then
+        row.nativeHighlightWidth=width
+        row.hover:ClearAllPoints();row.hover:SetPoint("TOPLEFT",row,"TOPLEFT",4,-2);row.hover:SetWidth(width);row.hover:SetHeight(16)
+        row.selection:ClearAllPoints();row.selection:SetPoint("TOPLEFT",row,"TOPLEFT",4,-2);row.selection:SetWidth(width);row.selection:SetHeight(16)
+    end
+    row.hover:SetTexture("Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar");row.selection:SetTexture("Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar")
     row.hover:SetBlendMode("ADD");row.selection:SetBlendMode("ADD")
     row.hover:SetVertexColor(tint[1],tint[2],tint[3]);row.selection:SetVertexColor(tint[1],tint[2],tint[3])
 end

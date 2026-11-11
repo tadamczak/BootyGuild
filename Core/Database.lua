@@ -3,7 +3,7 @@ local Database = {}
 Guild.Database = Database
 local defaults = {
     useBootyGuildTab = false, useBootyGuildLogo = false,
-    rosterHideSectionHeader = false, rosterClassColors = true, rosterLiveTrackingEnabled = false,
+    rosterHideSectionHeader = false, rosterClassColors = true, rosterLiveTrackingEnabled = true,
     rosterShowClass = true, rosterShowLevel = true, rosterShowZone = true, rosterShowRank = false,
     rosterShowPublicNote = false, rosterShowOfficerNote = false, rosterShowLastOnline = false,
     rosterShowClassFilter = true, rosterShowRankFilter = true, rosterShowSearch = true,
