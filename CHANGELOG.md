@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.10 — 2026-11-11
+
+- Keep Guild Statistics row colors consistent with the Guild roster's background and alternating-row brightness, preserving group headers.
+
 ## 0.1.0-dev.9 — 2026-11-11
 
 - Add an optional BootyGuild roster inside the game's Guild tab, compatible with BootyRaider's Raid tab integration.

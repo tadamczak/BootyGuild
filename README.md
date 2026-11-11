@@ -18,4 +18,6 @@ Failed startup or Resume reports its reason. Retry cleanup before resuming when 
 
 Guild filters expand to fit their captions and move to another row when needed. The roster keeps Lvl compact and uses the remaining space for longer Name and Zone values.
 
+Guild Statistics uses the roster's background and alternating-row brightness settings; group headers keep their own appearance.
+
 With current BootyProfiler installed, **Booty Diagnostics → Profile Booty** can measure selected BootyGuild operations after you select the addon and press **Start**. **Stop** ends the capture. The report covers the listed Lua entry points; it does not measure total addon CPU, RAM or disk size.

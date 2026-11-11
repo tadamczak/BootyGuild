@@ -8,7 +8,6 @@ Booty.Modules.GuildStatistics = GuildStatistics
 local function Lower(value) return string.lower(tostring(value or "")) end
 local function SortNames(a,b) return Lower(a)<Lower(b) end
 local guildGroupRowColor={0.13,0.10,0.03}
-local guildStripeColor={1,1,1}
 local whiteClassColor={r=1,g=1,b=1}
 local RefreshPresentation
 local function IsPresentationVisible(controller)
@@ -346,14 +345,12 @@ local function SetClassIcon(texture, className)
     if coordinates then texture:SetTexCoord(coordinates[1],coordinates[2],coordinates[3],coordinates[4]) else texture:SetTexCoord(0,1,0,1) end
 end
 
-local function SetRowDecorations(row, kind, child, stripeIndex)
+local function SetRowDecorations(row, kind, child, stripeIndex, background, lightness)
     UI.SetProjectButtonOutline(row, kind=="group" or kind=="rawHeader")
     row.childBorder:Hide();row.classIcon:Hide()
     if kind=="group" or kind=="rawHeader" then
         UI.SetRowColor(row,guildGroupRowColor,0.9)
-    elseif stripeIndex and math.mod(stripeIndex,2)==0 then
-        UI.SetRowColor(row,guildStripeColor,0.14)
-    else UI.SetRowColor(row,guildStripeColor,0.025) end
+    else UI.SetAlternatingRowColor(row,background,stripeIndex or 1,lightness) end
     if child then
         row.childBorder:ClearAllPoints();row.childBorder:SetPoint("TOPLEFT",row,"TOPLEFT",12,0);row.childBorder:SetPoint("BOTTOMLEFT",row,"BOTTOMLEFT",12,0);row.childBorder:Show()
     end
@@ -361,6 +358,9 @@ end
 
 local function RenderTable(controller)
     local rect, entries = controller.tableRect, controller.table.entries
+    local settings=BootyGuildDB
+    local background=settings and settings.rosterBackgroundColor
+    local lightness=settings and settings.rosterOddLightness
     local headerHeight=controller.rawMode and 0 or 22
     local offset, visible, rowWidth = UI.Table.LayoutViewport(controller.table.scroll, controller.page, rect.x, rect.y + headerHeight, rect.width, rect.height - headerHeight, table.getn(entries), 24, table.getn(controller.table.rows))
     LayoutTable(controller, rowWidth)
@@ -369,7 +369,7 @@ local function RenderTable(controller)
         local row, entry = controller.table.rows[index], entries[offset + index]
         if entry and index <= visible then
             row:ClearAllPoints(); row:SetPoint("TOPLEFT", controller.page, "TOPLEFT", rect.x, -rect.y - headerHeight - (index - 1) * 24); row:SetWidth(rowWidth);row.entry=entry
-            SetRowDecorations(row,entry.kind,entry.child,entry.rawIndex or entry.rowIndex)
+            SetRowDecorations(row,entry.kind,entry.child,entry.rawIndex or entry.rowIndex,background,lightness)
             if entry.kind == "group" then
                 local marker=controller.expandedGroups[entry.value] and "- " or "+ "
                 UI.Table.Cell(row.name, row, 6, rowWidth - 12, 23, marker..entry.value .. "  (" .. entry.count .. ")")
