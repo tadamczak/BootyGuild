@@ -2,6 +2,7 @@ local Guild = BootyGuild
 local Database = {}
 Guild.Database = Database
 local defaults = {
+    useBootyGuildTab = false,
     rosterHideSectionHeader = false, rosterClassColors = true, rosterLiveTrackingEnabled = false,
     rosterShowClass = true, rosterShowLevel = true, rosterShowZone = true, rosterShowRank = false,
     rosterShowPublicNote = false, rosterShowOfficerNote = false, rosterShowLastOnline = false,
@@ -15,7 +16,8 @@ local defaults = {
 function Database.OwnsField(key)
     return type(key) == "string" and (string.find(key, "^roster") ~= nil
         or key == "guilds" or key == "lastScanAt" or key == "lastScanAtText"
-        or key == "lastScanDurationSeconds" or key == "playerDetailsStyle" or key == "showOfflineMembers")
+        or key == "lastScanDurationSeconds" or key == "playerDetailsStyle" or key == "showOfflineMembers"
+        or key == "useBootyGuildTab")
 end
 
 local function Defaults(store)

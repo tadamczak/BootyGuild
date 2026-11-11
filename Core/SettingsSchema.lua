@@ -9,6 +9,8 @@ local function Field(key,label,kind,path,extra)
     table.insert(fields,field)
 end
 
+Field("useBootyGuildTab","Use BootyGuild as default Guild tab","checkbox",{"Game UI","Guild","Interface"},
+    {default=false,tooltip="Show the BootyGuild roster inside the game's Guild tab. Disable to restore the native Guild view."})
 Field("playerDetailsStyle","Player details style","choice",{"Addon UI","Guild","General"},
     {choices={{value="collapsible",label="Collapsible"},{value="window",label="Window"}}})
 Field("rosterLiveTrackingEnabled","Live tracking","checkbox",{"Addon UI","Guild","General"},

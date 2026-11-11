@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.9 — 2026-11-11
+
+- Add an optional BootyGuild roster inside the game's Guild tab, compatible with BootyRaider's Raid tab integration.
+- Share scans between the native tab and addon window while keeping their controls and dialog ownership separate.
+
 ## 0.1.0-dev.8 — 2026-10-22
 
 - Expose explicit on-demand timing targets for Booty Diagnostics without idle scanning or memory measurements.

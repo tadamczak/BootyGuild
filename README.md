@@ -8,7 +8,9 @@ Install `BootyGuild` and its required `BootyLib` folder in `Interface/AddOns`, t
 
 Join a guild to use Guild and Guild Stats. Scan Guild Data to capture the roster. Live tracking refreshes guild data only while the Guild page is visible. Guild Stats supports sorting, filters and grouped or raw results. Export Guild captures fresh data and offers a reload to save it to disk. Reload waits until other Booty products have no active raid or recording.
 
-Standalone Settings has two main sections: **Profile** and **Guild**. Use **Profile → General** to add, save, load, delete or export named settings profiles in either standalone mode or Booty Suite. Reset restores settings defaults and retains guild data.
+In Settings, open **BootyGuild → Game UI → Guild → Interface** and enable **Use BootyGuild as default Guild tab** to show the roster inside the game's Guild tab. It is off by default; turning it off restores the original Guild view. The native tab and addon window share guild data and roster preferences.
+
+Use **Profile → General** to add, save, load, delete or export named settings profiles in either standalone mode or Booty Suite. Reset restores settings defaults and retains guild data.
 
 Settings and guild dialogs open above the window that launched them, including in standalone mode.
 

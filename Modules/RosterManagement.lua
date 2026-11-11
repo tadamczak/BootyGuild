@@ -3,6 +3,14 @@ local Booty = BootyGuild
 Booty.Modules.RosterManagement = Booty.Modules.RosterManagement or {}
 local RosterManagement = Booty.Modules.RosterManagement
 
+local function ControlName(page, suffix)
+    return (page.nativeGuildTab and "BootyGuildNative" or "BootyGuild") .. suffix
+end
+local function OwnNativeDialog(page, dialog)
+    local stack = Booty.UI.Components.WindowStack
+    if page.nativeGuildTab and stack then stack.SetOwner(dialog, page.detailsOwner) end
+end
+
 local function RosterSpan(page)
     return Booty.UI.Components.GetFrameSpan(page)
 end
@@ -39,7 +47,7 @@ function RosterManagement.CreateShell(page, contentPanel)
     local searchLabel = Booty.UI.Components.CreateLabel(page.tablePanel or page, nil, "OVERLAY", "GameFontNormalSmall")
     searchLabel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -192, -87)
     searchLabel:SetText("");searchLabel:Hide()
-    local searchBox = Booty.UI.Components.CreateFramedEditBox(page.tablePanel or page, "BootyGuildRosterSearch", 178)
+    local searchBox = Booty.UI.Components.CreateFramedEditBox(page.tablePanel or page, ControlName(page, "RosterSearch"), 178)
     searchBox:SetPoint("TOPRIGHT", page, "TOPRIGHT", -4, -81)
     Booty.UI.Components.AttachPlaceholder(searchBox,"Search...")
 
@@ -77,13 +85,14 @@ function RosterManagement.CreateGuildControls(page)
     local exportButton = Booty.UI.Components.CreateButton(page, nil, "Export Guild", 120, 22)
     exportButton:SetPoint("CENTER", page, "CENTER", 96, 12)
 
-    page.guildInfoEditor = Booty.UI.Components.CreateTextEditor("BootyGuildGuildInfoEditor", "Guild Information", 500, function(value)
+    page.guildInfoEditor = Booty.UI.Components.CreateTextEditor(ControlName(page, "GuildInfoEditor"), "Guild Information", 500, function(value)
         if type(SetGuildInfoText) == "function" then SetGuildInfoText(value) end
     end)
     page.guildInfoEditor.title:SetTextColor(unpack(Booty.UI.Components.Theme.colors.goldText))
-    page.guildMotdEditor = Booty.UI.Components.CreateTextEditor("BootyGuildGuildMotdEditor", "Guild Message of the Day", 128, function(value)
+    page.guildMotdEditor = Booty.UI.Components.CreateTextEditor(ControlName(page, "GuildMotdEditor"), "Guild Message of the Day", 128, function(value)
         if type(GuildSetMOTD) == "function" then GuildSetMOTD(value) end
     end)
+    OwnNativeDialog(page, page.guildInfoEditor); OwnNativeDialog(page, page.guildMotdEditor)
     page.guildInfoButton = Booty.UI.Components.CreateButton(page.actionsPanel or page, nil, "Guild Information", 108, 22)
     page.guildAddButton = Booty.UI.Components.CreateButton(page.actionsPanel or page, nil, "Add Member", 84, 22)
     page.guildControlButton = Booty.UI.Components.CreateButton(page.actionsPanel or page, nil, "Guild Control", 88, 22)
@@ -111,9 +120,10 @@ function RosterManagement.CreateGuildControls(page)
         end
         if not page.guildInviteDialog then
             local C = Booty.UI.Components
-            local dialog = C.Window.CreateProjectConfirmation("BootyGuildGuildInvite", "Add Member", "Invite", "roster", {modal=false})
+            local dialog = C.Window.CreateProjectConfirmation(ControlName(page, "GuildInvite"), "Add Member", "Invite", "roster", {modal=false})
+            OwnNativeDialog(page, dialog)
             dialog:SetWidth(320)
-            dialog.memberName = C.CreateFramedEditBox(dialog, "BootyGuildGuildInviteName", 304)
+            dialog.memberName = C.CreateFramedEditBox(dialog, ControlName(page, "GuildInviteName"), 304)
             dialog.memberName:SetPoint("TOPLEFT", dialog, "TOPLEFT", 8, -62); dialog.memberName:SetMaxLetters(24)
             dialog.memberName:SetScript("OnEscapePressed", function() dialog:Hide() end)
             dialog.memberName:SetScript("OnEnterPressed", function() dialog.yes:GetScript("OnClick")() end)
@@ -225,7 +235,7 @@ function RosterManagement.CreateFilterView(page)
     local rankToggle = Booty.UI.Components.CreateDropdownButton(page.tablePanel or page, nil, "Rank", 84)
     rankToggle:SetPoint("TOPLEFT", page, "TOPLEFT", 142, -106)
 
-    page.showOfflineCheck = Booty.UI.Components.CreateCheckButton("BootyGuildShowOffline", page.tablePanel or page, "UICheckButtonTemplate")
+    page.showOfflineCheck = Booty.UI.Components.CreateCheckButton(ControlName(page, "ShowOffline"), page.tablePanel or page, "UICheckButtonTemplate")
     page.showOfflineCheck:SetPoint("TOPLEFT", page, "TOPLEFT", 232, -104)
     page.showOfflineCheck:SetWidth(22); page.showOfflineCheck:SetHeight(22)
     page.showOfflineCheck.label = Booty.UI.Components.CreateLabel(page.showOfflineCheck, nil, "OVERLAY", "GameFontHighlightSmall")
@@ -775,13 +785,13 @@ function RosterManagement.CreateListController(page, rowHeight, rowController)
         rowHeight = rowHeight,
         rowController = rowController,
     }
-    controller.scrollFrame = Booty.UI.Components.CreateScrollFrame("BootyGuildRosterScrollFrame", page.tablePanel or page, "FauxScrollFrameTemplate")
+    controller.scrollFrame = Booty.UI.Components.CreateScrollFrame(ControlName(page, "RosterScrollFrame"), page.tablePanel or page, "FauxScrollFrameTemplate")
     controller.scrollFrame:SetPoint("TOPLEFT", page, "TOPLEFT", -4, -145)
     controller.scrollFrame:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -6, 18)
     controller.scrollFrame.rowHeight = rowHeight
     controller.scrollFrame.listController = controller
     controller.scrollFrame:SetScript("OnVerticalScroll", OnListScroll)
-    Booty.UI.Components.RegisterSkinnedScrollBar(getglobal("BootyGuildRosterScrollFrameScrollBar"))
+    Booty.UI.Components.RegisterSkinnedScrollBar(getglobal(ControlName(page, "RosterScrollFrameScrollBar")))
     page.listController = controller
     return controller
 end
@@ -907,7 +917,7 @@ function RosterManagement.RenderList(page, visibleMembers, columns, selectedName
     controller.scrollFrame:ClearAllPoints()
     controller.scrollFrame:SetPoint("TOPLEFT", page.tableViewport, "TOPLEFT", 0, 0)
     controller.scrollFrame:SetPoint("TOPRIGHT", page.tableViewport, "TOPRIGHT", 0, 0)
-    local scrollbar = getglobal("BootyGuildRosterScrollFrameScrollBar")
+    local scrollbar = getglobal(ControlName(page, "RosterScrollFrameScrollBar"))
     if scrollbar then
         scrollbar:ClearAllPoints()
         scrollbar:SetPoint("TOPRIGHT", body, "TOPRIGHT", -6, rowsTop - 16)
@@ -1434,7 +1444,7 @@ function RosterManagement.OpenNoteEditor(row, key)
     local member = row.displayedMember
     if not member or not service.CanManage(key) then return end
     if not page.noteEditor then
-        page.noteEditor = C.CreateTextEditor("BootyGuildRosterNoteEditor", "", 31, function(value)
+        page.noteEditor = C.CreateTextEditor(ControlName(page, "RosterNoteEditor"), "", 31, function(value)
             local target = page.noteTarget
             if not target or not service.PerformMemberAction(target.key, target.name, value) then
                 page.noteEditor:SetMessage("You cannot edit this note.", true); return false
@@ -1448,6 +1458,7 @@ function RosterManagement.OpenNoteEditor(row, key)
             return true
         end)
         page.noteEditor.save:SetText("Accept")
+        OwnNativeDialog(page, page.noteEditor)
     end
     page.noteTarget = { name = member.name, member = member, row = row, key = key }
     page.noteEditor.title:SetText(key == "publicNote" and "Set Player Note" or "Set Officer Note")
@@ -1500,10 +1511,11 @@ function RosterManagement.OpenMemberMenu(row)
             local name = page.contextMemberName
             if action == "report" then
                 if not page.memberReport then
-                    page.memberReport = C.CreateTextEditor("BootyGuildRosterReport", "Report player", 1000, function(reason)
+                    page.memberReport = C.CreateTextEditor(ControlName(page, "RosterReport"), "Report player", 1000, function(reason)
                         if Booty.Services.Roster.PerformSocialAction("report", page.reportMemberName, reason) then page.memberReport:Hide()
                         else page.memberReport:SetMessage("Enter a reason; reporting requires GM ticket support.", true); return false end
                     end)
+                    OwnNativeDialog(page, page.memberReport)
                     page.memberReport.save:SetText("Submit")
                 end
                 page.reportMemberName = name
