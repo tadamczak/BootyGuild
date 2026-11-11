@@ -1,22 +1,68 @@
 local Guild = BootyGuild
 local NativeGuildTab = {}
+local portraitTexture = "Interface\\AddOns\\BootyLib\\Textures\\MinimapIcon"
 Guild.Modules.NativeGuildTab = NativeGuildTab
 
 -- Match the visible FriendsFrame body, excluding its transparent artwork and tabs.
 function NativeGuildTab.GetContentRect(owner)
     local width, height = Guild.UI.Components.GetFrameSpan(owner)
-    return math.max(1, width - 57), math.max(1, height - 136), 16, 56, 41, 80
+    return math.max(1, width - 57), math.max(1, height - 150), 16, 70, 41, 80
 end
 
 function NativeGuildTab.Create(options)
     local UI = Guild.UI.Components
     local controller = {}
     local panel, view, wrapper, previous, binding, selected
+    local portrait, portraitOwner, savedTexture, savedCoords, appliedCoords, portraitOwned
+
+    local function RestorePortrait()
+        if not portraitOwned then return end
+        local owned = portrait and portrait:GetTexture() == portraitTexture
+        if owned and appliedCoords then
+            local current = { portrait:GetTexCoord() }
+            for index = 1, table.getn(appliedCoords) do
+                if current[index] ~= appliedCoords[index] then owned = false; break end
+            end
+        end
+        if owned then
+            portrait:SetTexture(savedTexture)
+            if savedCoords then portrait:SetTexCoord(unpack(savedCoords)) end
+        end
+        savedTexture, savedCoords, appliedCoords, portraitOwned = nil, nil, nil, nil
+    end
+    local function ApplyPortrait()
+        if BootyGuildDB.useBootyGuildLogo ~= true then RestorePortrait(); return end
+        if portraitOwned then return end
+        if portraitOwner ~= FriendsFrame then portrait, portraitOwner = nil, FriendsFrame end
+        if not portrait and FriendsFrame.GetRegions then
+            -- The stock portrait is an unnamed 60x60 background texture. Find
+            -- that existing region; never replace decorative frame artwork.
+            local regions = { FriendsFrame:GetRegions() }
+            for index = 1, table.getn(regions) do
+                local region = regions[index]
+                local texture = region.GetTexture and region:GetTexture()
+                if type(texture) == "string" and string.lower(string.gsub(texture, "/", "\\")) == "interface\\friendsframe\\friendsframescrollicon" then
+                    portrait = region; break
+                end
+            end
+        end
+        if not portrait then return end
+        savedTexture = portrait:GetTexture()
+        if portrait.GetTexCoord and portrait.SetTexCoord then
+            savedCoords = { portrait:GetTexCoord() }
+            portrait:SetTexCoord(0, 1, 0, 1)
+            appliedCoords = { portrait:GetTexCoord() }
+        end
+        portrait:SetTexture(portraitTexture)
+        portraitOwned = true
+    end
+
     local function Enabled() return options.isEnabled() == true end
     local function Selected() return selected or FriendsFrame and FriendsFrame.selectedTab == 3 end
     local function Hide()
         if panel then panel:Hide() end
         if view then view:Hide() end
+        RestorePortrait()
     end
     local function Layout()
         local width, height, left, top, right, bottom = NativeGuildTab.GetContentRect(FriendsFrame)
@@ -34,13 +80,13 @@ function NativeGuildTab.Create(options)
         end
         if not view then
             view = options.createView(panel)
-            panel:SetScript("OnShow", function() Layout(); view:Show() end)
-            panel:SetScript("OnHide", function() view:Hide() end)
+            panel:SetScript("OnShow", function() ApplyPortrait(); Layout(); view:Show() end)
+            panel:SetScript("OnHide", function() view:Hide(); RestorePortrait() end)
             panel:SetScript("OnSizeChanged", function()
                 if panel:IsVisible() then view:OnResize() end
             end)
         end
-        if panel:IsVisible() then Layout(); view:Refresh() else panel:Show() end
+        if panel:IsVisible() then ApplyPortrait(); Layout(); view:Refresh() else panel:Show() end
     end
     function controller:Sync()
         if not Enabled() then

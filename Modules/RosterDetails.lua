@@ -76,7 +76,7 @@ function Roster.LayoutDetailsWindow(window, member)
 end
 
 function Roster.UpdateDetailsWindow(page, member)
-    if not member or BootyGuildDB.playerDetailsStyle ~= "window" then
+    if not member or Roster.GetSettings(page).playerDetailsStyle ~= "window" then
         if page.detailsWindow then page.detailsWindow.displayedMember = nil; page.detailsWindow:Hide() end
         return
     end

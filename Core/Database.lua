@@ -2,7 +2,7 @@ local Guild = BootyGuild
 local Database = {}
 Guild.Database = Database
 local defaults = {
-    useBootyGuildTab = false,
+    useBootyGuildTab = false, useBootyGuildLogo = false,
     rosterHideSectionHeader = false, rosterClassColors = true, rosterLiveTrackingEnabled = false,
     rosterShowClass = true, rosterShowLevel = true, rosterShowZone = true, rosterShowRank = false,
     rosterShowPublicNote = false, rosterShowOfficerNote = false, rosterShowLastOnline = false,
@@ -13,11 +13,36 @@ local defaults = {
     rosterHoverColor = {0.13,0.13,0.13}, rosterOddLightness = 5,
 }
 
+local nativeDefaults = {
+    rosterShowClass=true, rosterShowLevel=true, rosterShowZone=true, rosterShowRank=true,
+    rosterShowPublicNote=true, rosterShowOfficerNote=false, rosterShowLastOnline=true,
+    rosterShowClassFilter=false, rosterShowRankFilter=false, rosterShowSearch=true,
+    rosterShowOffline=true, rosterShowColumnHeaders=true, showOfflineMembers=false,
+    rosterClassColors=true, rosterBackgroundColor={0.025,0.025,0.025}, rosterTextColor={1,1,1},
+    rosterHoverColor={1,1,1}, rosterOddLightness=0, rosterBackgroundOpacity=0,
+    playerDetailsStyle="window", rosterSortKey="level", rosterSortAscending=true,
+}
+Database.NativeRosterKeys = {}
+for key,value in pairs(nativeDefaults) do
+    local suffix=string.find(key,"^roster") and string.sub(key,7) or string.upper(string.sub(key,1,1))..string.sub(key,2)
+    local nativeKey="nativeGuild"..suffix
+    Database.NativeRosterKeys[key]=nativeKey
+    defaults[nativeKey]=value
+end
+function Database.RosterSettingKey(key,native)
+    return native and Database.NativeRosterKeys[key] or key
+end
+function Database.GetRosterSettings(native,target)
+    if not native then return BootyGuildDB end
+    for key,nativeKey in pairs(Database.NativeRosterKeys) do target[key]=BootyGuildDB[nativeKey] end
+    return target
+end
+
 function Database.OwnsField(key)
     return type(key) == "string" and (string.find(key, "^roster") ~= nil
         or key == "guilds" or key == "lastScanAt" or key == "lastScanAtText"
         or key == "lastScanDurationSeconds" or key == "playerDetailsStyle" or key == "showOfflineMembers"
-        or key == "useBootyGuildTab")
+        or key == "useBootyGuildTab" or key == "useBootyGuildLogo" or string.find(key,"^nativeGuild") ~= nil)
 end
 
 local function Defaults(store)
@@ -29,6 +54,12 @@ local function Defaults(store)
     end
     if store.playerDetailsStyle ~= "window" then store.playerDetailsStyle = "collapsible" end
     store.rosterOddLightness = math.max(0,math.min(100,tonumber(store.rosterOddLightness) or 5))
+    store.nativeGuildOddLightness=math.max(0,math.min(100,tonumber(store.nativeGuildOddLightness) or 0))
+    store.nativeGuildBackgroundOpacity=math.max(0,math.min(100,tonumber(store.nativeGuildBackgroundOpacity) or 0))
+    if store.nativeGuildPlayerDetailsStyle~="collapsible" then store.nativeGuildPlayerDetailsStyle="window" end
+    for _,key in ipairs({"nativeGuildBackgroundColor","nativeGuildTextColor","nativeGuildHoverColor"}) do
+        if type(store[key])~="table" then local value=defaults[key];store[key]={value[1],value[2],value[3]} end
+    end
     for _, key in ipairs({"rosterBackgroundColor","rosterTextColor","rosterHoverColor"}) do
         if type(store[key]) ~= "table" then local value=defaults[key];store[key]={value[1],value[2],value[3]} end
     end

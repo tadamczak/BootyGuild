@@ -292,6 +292,7 @@ function RosterService.ReadManagementState()
 end
 
 function RosterService.CanManage(action, member)
+    if action == "motd" then return Allowed(CanEditMOTD) end
     if action == "control" then return Allowed(IsGuildLeader) end
     if action == "invite" then return Allowed(CanGuildInvite) end
     if action == "publicNote" then return Allowed(CanEditPublicNote) end

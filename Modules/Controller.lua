@@ -202,28 +202,34 @@ function Controller.CreateRoster(parent,host,viewKey)
     viewKey = viewKey or "roster"
     local page=NewPage(parent,host)
     page.nativeGuildTab = viewKey == "nativeRoster"
+    page.rosterSettings=Guild.Database.GetRosterSettings(page.nativeGuildTab,{})
     local shell=Roster.CreateShell(page,parent)
     local controls=Roster.CreateGuildControls(page)
     controls.exportButton:Hide()
     local filter=Roster.CreateFilterView(page)
     local selectedClasses,selectedRanks,visibleMembers={},{},{}
-    local sortKey=Guild.Database.GetSetting("rosterSortKey") or "rank"
+    local sortKey=page.rosterSettings.rosterSortKey or "rank"
     if sortKey=="none" then sortKey=nil end
-    local ascending=Guild.Database.GetSetting("rosterSortAscending")~=false
+    local ascending=page.rosterSettings.rosterSortAscending~=false
     local selectedName,renderer,requestAction,view
     local function Refresh(reset)
         local data,name=CurrentData()
         if not page:IsVisible() then Roster.InvalidateView(renderer,reset);return end
+        page.rosterSettings=Guild.Database.GetRosterSettings(page.nativeGuildTab,page.rosterSettings)
+        sortKey=page.rosterSettings.rosterSortKey
+        if sortKey=="none" then sortKey=nil end
+        ascending=page.rosterSettings.rosterSortAscending~=false
         Guild.Diagnostics.Count("uiRefreshes")
         Roster.RefreshView(renderer,data,name,reset,sortKey,selectedName)
     end
     local list=Roster.MountList(page,filter,{
-        selectedClasses=selectedClasses,selectedRanks=selectedRanks,rowHeight=20,
+        selectedClasses=selectedClasses,selectedRanks=selectedRanks,rowHeight=page.nativeGuildTab and 16 or 20,
         getUniqueValues=Guild.Services.Roster.GetUniqueMemberValues,
         refreshFilters=function() Refresh(false) end,
         onSort=function(key)
             if sortKey~=key then sortKey=key;ascending=true elseif ascending then ascending=false else sortKey=nil;ascending=true end
-            Guild.Database.SetSetting("rosterSortKey",sortKey or "none");Guild.Database.SetSetting("rosterSortAscending",ascending);Refresh(true)
+            Guild.Database.SetSetting(Guild.Database.RosterSettingKey("rosterSortKey",page.nativeGuildTab),sortKey or "none")
+            Guild.Database.SetSetting(Guild.Database.RosterSettingKey("rosterSortAscending",page.nativeGuildTab),ascending);Refresh(true)
         end,
         onAction=function(action,member) requestAction(action,member) end,
         onSelect=function(member) if selectedName==member.name then selectedName=nil else selectedName=member.name end;Refresh(false) end,
@@ -270,6 +276,7 @@ function Controller.CreateRoster(parent,host,viewKey)
     end
     function view:Hide()
         hide(self)
+        if page.ownsGuildControl and GuildControlPopupFrame then GuildControlPopupFrame:Hide();page.ownsGuildControl=nil end
         for _,key in ipairs({"guildInfoEditor","guildMotdEditor","guildInviteDialog","detailsWindow"}) do if page[key] then page[key]:Hide() end end
         UI.ProgressBar.Stop(self.progress)
     end
@@ -317,7 +324,7 @@ function Controller.SettingsChanged(key)
             roster:Refresh()
         end
     end
-    if key=="useBootyGuildTab" or key=="rosterLiveTrackingEnabled" then runtime.nativeGuildTab:Sync() end
+    if key=="useBootyGuildTab" or key=="useBootyGuildLogo" or key=="rosterLiveTrackingEnabled" then runtime.nativeGuildTab:Sync() end
     local statistics=runtime.views.statistics
     if statistics then statistics:Refresh() end
 end

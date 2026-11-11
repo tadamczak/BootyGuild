@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.11 — 2026-11-11
+
+- Give the integrated Guild tab independent display and member colors, with native-style defaults, bottom MOTD and permission-aware Guild Control.
+- Rename the native settings section to General and add optional Booty logo; disable Integrated Layout while the replacement is off. Requires the accompanying BootyLib 0.1.1-dev.2 for disabled accordions.
+
 ## 0.1.0-dev.10 — 2026-11-11
 
 - Keep Guild Statistics row colors consistent with the Guild roster's background and alternating-row brightness, preserving group headers.
