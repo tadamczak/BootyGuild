@@ -457,6 +457,8 @@ function RosterManagement.CreateHeaders(page, onSort)
     return ui
 end
 
+local lastOnlineParts = {"lastOnlineYears", "lastOnlineMonths", "lastOnlineDays", "lastOnlineHours"}
+
 function RosterManagement.CompareMembers(a, b, sortKey, ascending)
     if not sortKey then return string.lower(tostring(a.name or "")) < string.lower(tostring(b.name or "")) end
     local aValue, bValue
@@ -464,6 +466,15 @@ function RosterManagement.CompareMembers(a, b, sortKey, ascending)
         aValue, bValue = tonumber(a.level) or 0, tonumber(b.level) or 0
     elseif sortKey == "rank" then
         aValue, bValue = tonumber(a.rankIndex) or 999, tonumber(b.rankIndex) or 999
+    elseif sortKey == "lastOnlineHours" then
+        -- Keep the saved sort key, but compare all API duration components.
+        aValue, bValue = a.online and 0 or 1, b.online and 0 or 1
+        if aValue == bValue and not a.online then
+            for _, key in ipairs(lastOnlineParts) do
+                aValue, bValue = tonumber(a[key]) or 0, tonumber(b[key]) or 0
+                if aValue ~= bValue then break end
+            end
+        end
     else
         aValue, bValue = string.lower(tostring(a[sortKey] or "")), string.lower(tostring(b[sortKey] or ""))
     end

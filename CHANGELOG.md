@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.14 — 2026-11-27
+
+- Sort Last online by the complete absence (years, months, days and hours) in both Guild views; online members are the most recent.
+
 ## 0.1.0-dev.13 — 2026-11-11
 
 - Keep detail captions at their natural width, use native small typography and separate rows and notes from action buttons.
