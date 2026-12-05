@@ -1,5 +1,5 @@
 local Booty = BootyGuild
-local UI = Booty.UI.Components
+local UI = Booty.UI.ComponentsAPI
 
 Booty.Modules = Booty.Modules or {}
 local GuildStatistics = {}

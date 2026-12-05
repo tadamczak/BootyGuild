@@ -5,12 +5,12 @@ Guild.Modules.NativeGuildTab = NativeGuildTab
 
 -- Match the visible FriendsFrame body, excluding its transparent artwork and tabs.
 function NativeGuildTab.GetContentRect(owner)
-    local width, height = Guild.UI.Components.GetFrameSpan(owner)
+    local width, height = Guild.UI.ComponentsAPI.GetFrameSpan(owner)
     return math.max(1, width - 57), math.max(1, height - 150), 16, 70, 41, 80
 end
 
 function NativeGuildTab.Create(options)
-    local UI = Guild.UI.Components
+    local UI = Guild.UI.ComponentsAPI
     local controller = {}
     local panel, view, wrapper, previous, binding, selected
     local portrait, portraitOwner, savedTexture, savedCoords, appliedCoords, portraitOwned

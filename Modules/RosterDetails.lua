@@ -1,6 +1,6 @@
 local Booty = BootyGuild
 local Roster = Booty.Modules.RosterManagement
-local C = Booty.UI.Components
+local C = Booty.UI.ComponentsAPI
 
 local function Place(window, label, y)
     label:ClearAllPoints()

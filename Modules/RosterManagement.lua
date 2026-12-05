@@ -8,18 +8,18 @@ local function ControlName(page, suffix)
     return (page.nativeGuildTab and "BootyGuildNative" or "BootyGuild") .. suffix
 end
 local function OwnNativeDialog(page, dialog)
-    local stack = Booty.UI.Components.WindowStack
+    local stack = Booty.UI.ComponentsAPI.WindowStack
     if page.nativeGuildTab and stack then stack.SetOwner(dialog, page.detailsOwner) end
 end
 
 local function RosterSpan(page)
-    if page.nativeGuildTab then return Booty.UI.Components.GetFrameSpan(page:GetParent()) end
-    return Booty.UI.Components.GetFrameSpan(page)
+    if page.nativeGuildTab then return Booty.UI.ComponentsAPI.GetFrameSpan(page:GetParent()) end
+    return Booty.UI.ComponentsAPI.GetFrameSpan(page)
 end
 
 function RosterManagement.CreateSections(page)
     if page.tablePanel then return end
-    local C = Booty.UI.Components
+    local C = Booty.UI.ComponentsAPI
     page.tablePanel = C.CreateContainer(nil, page)
     page.actionsPanel = C.CreateContainer(nil, page)
     local _, panel
@@ -41,68 +41,68 @@ end
 function RosterManagement.CreateShell(page, contentPanel)
     RosterManagement.CreateSections(page)
     page.detailsOwner = contentPanel:GetParent()
-    local title = Booty.UI.Components.CreateHeading(page, "", 1, "gold", "roster")
+    local title = Booty.UI.ComponentsAPI.CreateHeading(page, "", 1, "gold", "roster")
     title:SetPoint("TOPLEFT", page, "TOPLEFT", 6, -10)
     title:SetText("Guild"); page.sectionTitle = title
 
-    local searchLabel = Booty.UI.Components.CreateLabel(page.tablePanel or page, nil, "OVERLAY", "GameFontNormalSmall")
+    local searchLabel = Booty.UI.ComponentsAPI.CreateLabel(page.tablePanel or page, nil, "OVERLAY", "GameFontNormalSmall")
     searchLabel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -192, -87)
     searchLabel:SetText("");searchLabel:Hide()
     local searchBox
     if page.nativeGuildTab then
-        searchBox=Booty.UI.Components.CreateEditField(ControlName(page,"RosterSearch"),page.tablePanel,"SearchBoxTemplate")
+        searchBox=Booty.UI.ComponentsAPI.CreateEditField(ControlName(page,"RosterSearch"),page.tablePanel,"SearchBoxTemplate")
         searchBox:SetAutoFocus(false)
         searchBox:SetScript("OnEscapePressed",function() searchBox:ClearFocus() end)
         searchBox:SetScript("OnEnterPressed",function() searchBox:ClearFocus() end)
-    else searchBox=Booty.UI.Components.CreateFramedEditBox(page.tablePanel or page, ControlName(page, "RosterSearch"), 178) end
+    else searchBox=Booty.UI.ComponentsAPI.CreateFramedEditBox(page.tablePanel or page, ControlName(page, "RosterSearch"), 178) end
     searchBox:SetPoint("TOPRIGHT", page, "TOPRIGHT", -4, -81)
-    if not page.nativeGuildTab then Booty.UI.Components.AttachPlaceholder(searchBox,"Search...") end
+    if not page.nativeGuildTab then Booty.UI.ComponentsAPI.AttachPlaceholder(searchBox,"Search...") end
 
-    local status = Booty.UI.Components.CreateLabel(page, nil, "OVERLAY", "GameFontHighlightSmall")
+    local status = Booty.UI.ComponentsAPI.CreateLabel(page, nil, "OVERLAY", "GameFontHighlightSmall")
     status:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -40)
     status:SetWidth(565)
     status:SetJustifyH("LEFT")
-    local lastScan = Booty.UI.Components.CreateLabel(page.tablePanel or page, nil, "OVERLAY", "GameFontDisableSmall")
+    local lastScan = Booty.UI.ComponentsAPI.CreateLabel(page.tablePanel or page, nil, "OVERLAY", "GameFontDisableSmall")
     lastScan:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -58)
     lastScan:SetWidth(330)
     lastScan:SetJustifyH("LEFT")
 
     -- This panel follows the full content area; row capacity must not depend on
     -- the fitted visual panel height calculated during the preceding refresh.
-    page.fittedPanel = Booty.UI.Components.CreateContainer(nil, contentPanel)
+    page.fittedPanel = Booty.UI.ComponentsAPI.CreateContainer(nil, contentPanel)
     page.fittedPanel:SetFrameLevel(contentPanel:GetFrameLevel())
     page.fittedPanel:SetAllPoints(contentPanel)
-    Booty.UI.Components.Window.ApplyFittedContentSurface(page.fittedPanel, contentPanel)
+    Booty.UI.ComponentsAPI.Window.ApplyFittedContentSurface(page.fittedPanel, contentPanel)
     page.fittedPanel:Hide()
     return { searchLabel = searchLabel, searchBox = searchBox, status = status, lastScan = lastScan }
 end
 
 function RosterManagement.CreateGuildControls(page)
-    local scanButton = Booty.UI.Components.CreateButton(page, nil, "Scan Guild Data", 140, 24)
+    local scanButton = Booty.UI.ComponentsAPI.CreateButton(page, nil, "Scan Guild Data", 140, 24)
     scanButton:SetPoint("CENTER", page, "CENTER", 0, 12)
-    local refreshButton = Booty.UI.Components.CreateIconButton(page.actionsPanel or page, nil, "Interface\\Buttons\\UI-RotationRight-Button-Up", 24)
+    local refreshButton = Booty.UI.ComponentsAPI.CreateIconButton(page.actionsPanel or page, nil, "Interface\\Buttons\\UI-RotationRight-Button-Up", 24)
     refreshButton:SetPoint("TOPRIGHT", page, "TOPRIGHT", -4, -48)
-    Booty.UI.Components.AttachTooltip(refreshButton, "Refresh guild data", "Refresh the saved guild roster. Hidden while Live tracking is active.")
+    Booty.UI.ComponentsAPI.AttachTooltip(refreshButton, "Refresh guild data", "Refresh the saved guild roster. Hidden while Live tracking is active.")
     refreshButton:Hide()
-    local exportButton = Booty.UI.Components.CreateButton(page, nil, "Export Guild", 120, 22)
+    local exportButton = Booty.UI.ComponentsAPI.CreateButton(page, nil, "Export Guild", 120, 22)
     exportButton:SetPoint("CENTER", page, "CENTER", 96, 12)
 
-    page.guildInfoEditor = Booty.UI.Components.CreateTextEditor(ControlName(page, "GuildInfoEditor"), "Guild Information", 500, function(value)
+    page.guildInfoEditor = Booty.UI.ComponentsAPI.CreateTextEditor(ControlName(page, "GuildInfoEditor"), "Guild Information", 500, function(value)
         if type(SetGuildInfoText) == "function" then SetGuildInfoText(value) end
     end)
-    page.guildInfoEditor.title:SetTextColor(unpack(Booty.UI.Components.Theme.colors.goldText))
-    page.guildMotdEditor = Booty.UI.Components.CreateTextEditor(ControlName(page, "GuildMotdEditor"), "Guild Message of the Day", 128, function(value)
+    page.guildInfoEditor.title:SetTextColor(unpack(Booty.UI.ComponentsAPI.Theme.colors.goldText))
+    page.guildMotdEditor = Booty.UI.ComponentsAPI.CreateTextEditor(ControlName(page, "GuildMotdEditor"), "Guild Message of the Day", 128, function(value)
         if page.nativeGuildTab and not Booty.Services.Roster.CanManage("motd") then return false end
         if type(GuildSetMOTD) == "function" then GuildSetMOTD(value) end
     end)
     OwnNativeDialog(page, page.guildInfoEditor); OwnNativeDialog(page, page.guildMotdEditor)
-    page.guildInfoButton = Booty.UI.Components.CreateButton(page.actionsPanel or page, nil, "Guild Information", 108, 22)
-    page.guildAddButton = Booty.UI.Components.CreateButton(page.actionsPanel or page, nil, "Add Member", 84, 22)
-    page.guildControlButton = Booty.UI.Components.CreateButton(page.actionsPanel or page, nil, "Guild Control", 88, 22)
+    page.guildInfoButton = Booty.UI.ComponentsAPI.CreateButton(page.actionsPanel or page, nil, "Guild Information", 108, 22)
+    page.guildAddButton = Booty.UI.ComponentsAPI.CreateButton(page.actionsPanel or page, nil, "Add Member", 84, 22)
+    page.guildControlButton = Booty.UI.ComponentsAPI.CreateButton(page.actionsPanel or page, nil, "Guild Control", 88, 22)
     local _, button
     for _, button in ipairs({ page.guildInfoButton, page.guildAddButton, exportButton, page.guildControlButton }) do
-        Booty.UI.Components.SetClassicButtonVariant(button, "red")
-        Booty.UI.Components.SetClassicButtonGold(button, true)
+        Booty.UI.ComponentsAPI.SetClassicButtonVariant(button, "red")
+        Booty.UI.ComponentsAPI.SetClassicButtonGold(button, true)
     end
     page.guildInfoButton:Hide(); page.guildAddButton:Hide(); page.guildControlButton:Hide()
     RosterManagement.BindPermissionEvents(page)
@@ -123,7 +123,7 @@ function RosterManagement.CreateGuildControls(page)
             page.guildInviteDialog:Hide(); return true
         end
         if not page.guildInviteDialog then
-            local C = Booty.UI.Components
+            local C = Booty.UI.ComponentsAPI
             local dialog = C.Window.CreateProjectConfirmation(ControlName(page, "GuildInvite"), "Add Member", "Invite", "roster", {modal=false})
             OwnNativeDialog(page, dialog)
             dialog:SetWidth(320)
@@ -156,20 +156,20 @@ function RosterManagement.CreateGuildControls(page)
         elseif type(GuildControlPopupFrame_Toggle)=="function" then GuildControlPopupFrame_Toggle() end
     end)
 
-    page.footer = Booty.UI.Components.CreateControl(nil, page)
+    page.footer = Booty.UI.ComponentsAPI.CreateControl(nil, page)
     page.footer:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 4, 4); page.footer:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -4, 4); page.footer:SetHeight(38)
-    Booty.UI.Components.Window.ApplyContentSurface(page.footer, true)
-    page.footer.guild = Booty.UI.Components.CreateLabel(page.footer, nil, "OVERLAY", "GameFontNormalSmall"); page.footer.guild:SetPoint("TOPLEFT", page.footer, "TOPLEFT", 8, -4)
-    page.footer.motd = Booty.UI.Components.CreateLabel(page.footer, nil, "OVERLAY", "GameFontHighlightSmall"); page.footer.motd:SetPoint("BOTTOMLEFT", page.footer, "BOTTOMLEFT", 8, 6); page.footer.motd:SetJustifyH("LEFT")
+    Booty.UI.ComponentsAPI.Window.ApplyContentSurface(page.footer, true)
+    page.footer.guild = Booty.UI.ComponentsAPI.CreateLabel(page.footer, nil, "OVERLAY", "GameFontNormalSmall"); page.footer.guild:SetPoint("TOPLEFT", page.footer, "TOPLEFT", 8, -4)
+    page.footer.motd = Booty.UI.ComponentsAPI.CreateLabel(page.footer, nil, "OVERLAY", "GameFontHighlightSmall"); page.footer.motd:SetPoint("BOTTOMLEFT", page.footer, "BOTTOMLEFT", 8, 6); page.footer.motd:SetJustifyH("LEFT")
     page.footer:SetScript("OnClick", controls.OpenGMOTD)
-    Booty.UI.Components.AttachTooltip(page.footer, "Guild Message of the Day", "Click to edit the guild message of the day.")
+    Booty.UI.ComponentsAPI.AttachTooltip(page.footer, "Guild Message of the Day", "Click to edit the guild message of the day.")
     page.footer:Hide()
     local font, size, flags = page.footer.guild:GetFont()
     page.footer.guild:SetFont(font, size, flags)
-    Booty.UI.Components.JoinSurfaceEdges(page.footer, false, true)
+    Booty.UI.ComponentsAPI.JoinSurfaceEdges(page.footer, false, true)
     font, size, flags = page.footer.motd:GetFont()
     page.footer.motd:SetFont(font, size + 1, flags)
-    page.footer.rule = Booty.UI.Components.CreateTexture(page, nil, "ARTWORK")
+    page.footer.rule = Booty.UI.ComponentsAPI.CreateTexture(page, nil, "ARTWORK")
     page.footer.rule:SetPoint("TOPLEFT", page.footer, "BOTTOMLEFT", 8, -8)
     page.footer.rule:SetPoint("TOPRIGHT", page.footer, "BOTTOMRIGHT", 0, -8)
     page.footer.rule:SetHeight(1); page.footer.rule:SetTexture(0.55, 0.42, 0.16, 0.75)
@@ -203,7 +203,7 @@ function RosterManagement.CreateGuildActionHandler(options)
             Booty.Services.Roster.PerformMemberAction("group", member.name); return
         elseif action == "remove" then
             pendingAction = { name = member.name, action = action }
-            Booty.UI.Components.ShowOpaquePopup("BOOTY_GUILD_REMOVE", "Remove " .. member.name .. " from the guild?")
+            Booty.UI.ComponentsAPI.ShowOpaquePopup("BOOTY_GUILD_REMOVE", "Remove " .. member.name .. " from the guild?")
             return
         end
         if action == "promote" or action == "demote" then
@@ -216,37 +216,37 @@ function RosterManagement.CreateGuildActionHandler(options)
 end
 
 function RosterManagement.CreateFilterView(page)
-    local sortHint = Booty.UI.Components.CreateLabel(page.tablePanel or page, nil, "OVERLAY", "GameFontDisableSmall")
+    local sortHint = Booty.UI.ComponentsAPI.CreateLabel(page.tablePanel or page, nil, "OVERLAY", "GameFontDisableSmall")
     sortHint:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -114)
     sortHint:SetText("Click a column header to sort")
     sortHint:Hide()
-    local label = Booty.UI.Components.CreateLabel(page.tablePanel or page, nil, "OVERLAY", "GameFontNormalSmall")
+    local label = Booty.UI.ComponentsAPI.CreateLabel(page.tablePanel or page, nil, "OVERLAY", "GameFontNormalSmall")
     label:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -112)
     label:SetText("")
 
-    local classToggle = Booty.UI.Components.CreateDropdownButton(page.tablePanel or page, nil, "Class", 84)
+    local classToggle = Booty.UI.ComponentsAPI.CreateDropdownButton(page.tablePanel or page, nil, "Class", 84)
     classToggle:SetPoint("TOPLEFT", page, "TOPLEFT", 50, -106)
-    local rankToggle = Booty.UI.Components.CreateDropdownButton(page.tablePanel or page, nil, "Rank", 84)
+    local rankToggle = Booty.UI.ComponentsAPI.CreateDropdownButton(page.tablePanel or page, nil, "Rank", 84)
     rankToggle:SetPoint("TOPLEFT", page, "TOPLEFT", 142, -106)
     if page.nativeGuildTab then page.nativeFilters={{control=classToggle,key="rosterShowClassFilter"},{control=rankToggle,key="rosterShowRankFilter"}} end
 
-    page.showOfflineCheck = Booty.UI.Components.CreateCheckButton(ControlName(page, "ShowOffline"), page.tablePanel or page, "UICheckButtonTemplate")
+    page.showOfflineCheck = Booty.UI.ComponentsAPI.CreateCheckButton(ControlName(page, "ShowOffline"), page.tablePanel or page, "UICheckButtonTemplate")
     page.showOfflineCheck:SetPoint("TOPLEFT", page, "TOPLEFT", 232, -104)
     page.showOfflineCheck:SetWidth(22); page.showOfflineCheck:SetHeight(22)
-    page.showOfflineCheck.label = Booty.UI.Components.CreateLabel(page.showOfflineCheck, nil, "OVERLAY", "GameFontHighlightSmall")
+    page.showOfflineCheck.label = Booty.UI.ComponentsAPI.CreateLabel(page.showOfflineCheck, nil, "OVERLAY", "GameFontHighlightSmall")
     page.showOfflineCheck.label:SetPoint("LEFT", page.showOfflineCheck, "RIGHT", 2, 0)
     page.showOfflineCheck.label:SetText("Show offline")
 
-    page.modeButton = Booty.UI.Components.Table.CreatePageSwitchButton(page.tablePanel or page)
+    page.modeButton = Booty.UI.ComponentsAPI.Table.CreatePageSwitchButton(page.tablePanel or page)
     -- Spellbook artwork has transparent right padding; align its visible edge with the scrollbar arrows.
     page.modeButton:SetPoint("TOPRIGHT", page, "TOPRIGHT", -6, -102)
-    page.modeButton.label = Booty.UI.Components.CreateLabel(page.modeButton, nil, "OVERLAY", "GameFontNormalSmall")
+    page.modeButton.label = Booty.UI.ComponentsAPI.CreateLabel(page.modeButton, nil, "OVERLAY", "GameFontNormalSmall")
     page.modeButton.label:SetPoint("RIGHT", page.modeButton, "LEFT", -4, 0)
     page.modeButton.label:SetText("Show Player Status")
-    Booty.UI.Components.AttachTooltip(page.modeButton, "Show player status", "Switch between guild notes and player status columns.")
+    Booty.UI.ComponentsAPI.AttachTooltip(page.modeButton, "Show player status", "Switch between guild notes and player status columns.")
 
-    local classPanel = Booty.UI.Components.CreateDropdownPanel(page.tablePanel or page, classToggle, 130, 230, 20)
-    local rankPanel = Booty.UI.Components.CreateDropdownPanel(page.tablePanel or page, rankToggle, 130, 230, 20)
+    local classPanel = Booty.UI.ComponentsAPI.CreateDropdownPanel(page.tablePanel or page, classToggle, 130, 230, 20)
+    local rankPanel = Booty.UI.ComponentsAPI.CreateDropdownPanel(page.tablePanel or page, rankToggle, 130, 230, 20)
     local dismiss = classPanel.dismiss
     return { sortHint = sortHint, label = label, classToggle = classToggle, rankToggle = rankToggle, classPanel = classPanel, rankPanel = rankPanel, dismiss = dismiss }
 end
@@ -303,7 +303,7 @@ local rosterHeaderSpecs = {
 }
 
 local function CreateHeaderButton(page, controller, text, x, width, key, sortable)
-    return Booty.UI.Components.Table.CreateHeader(page.tablePanel or page, controller, text, x, -130, width, key, sortable)
+    return Booty.UI.ComponentsAPI.Table.CreateHeader(page.tablePanel or page, controller, text, x, -130, width, key, sortable)
 end
 
 -- Pure layout calculation. Keeping this outside the view prevents accidental
@@ -390,8 +390,8 @@ function RosterManagement.CreateFilterController(options)
             for index = 1, table.getn(ranks) do self.selectedRanks[ranks[index]] = true end
             self.rankInitialized = true
         end
-        Booty.UI.Components.FilterPanel.Refresh(self.classPanel, classes, self.selectedClasses, self.refresh)
-        Booty.UI.Components.FilterPanel.Refresh(self.rankPanel, ranks, self.selectedRanks, self.refresh)
+        Booty.UI.ComponentsAPI.FilterPanel.Refresh(self.classPanel, classes, self.selectedClasses, self.refresh)
+        Booty.UI.ComponentsAPI.FilterPanel.Refresh(self.rankPanel, ranks, self.selectedRanks, self.refresh)
         self.page.filterData = data
     end
 
@@ -422,7 +422,7 @@ function RosterManagement.CreateHeaders(page, onSort)
     ui.zone:Hide(); ui.lastOnline:Hide()
     ui.notes = CreateHeaderButton(page, ui.controller, "Public note", 399, 174, "publicNote", false)
     ui.officer = CreateHeaderButton(page, ui.controller, "Officer note", 399, 100, "officerNote", false); ui.officer:Hide()
-    page.tableViewport = Booty.UI.Components.CreateContainer(nil, page.tablePanel or page)
+    page.tableViewport = Booty.UI.ComponentsAPI.CreateContainer(nil, page.tablePanel or page)
     page.tableViewport:SetPoint("TOPLEFT", ui.buttons[1], "BOTTOMLEFT", 0, -2); page.tableViewport:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -30, 32)
     page.officerHeader = ui.officer
     page.guildColumns = {
@@ -506,15 +506,15 @@ local function OnRowLeave()
     this.hover:Hide()
     if this.displayedMember and this.controller and not this.controller.isSelected(this.displayedMember) then
         if this.controller.page.nativeGuildTab then Booty.Modules.NativeGuildLayout.Row(this,RosterManagement.GetSettings(this.controller.page))
-        elseif this.memberBackground then Booty.UI.Components.SetRowColor(this, this.memberBackground, 1) end
-        Booty.UI.Components.SetInsetBorder(this, false)
+        elseif this.memberBackground then Booty.UI.ComponentsAPI.SetRowColor(this, this.memberBackground, 1) end
+        Booty.UI.ComponentsAPI.SetInsetBorder(this, false)
     end
 end
 
 local function CreateActionButton(row, text, action, x)
-    local button = Booty.UI.Components.CreateArrowButton(row.actionPanel, action == "promote" and "up" or "down")
+    local button = Booty.UI.ComponentsAPI.CreateArrowButton(row.actionPanel, action == "promote" and "up" or "down")
     button:SetPoint("TOPRIGHT", row.actionPanel, "TOPRIGHT", x, -6)
-    Booty.UI.Components.AttachTooltip(button, text, text .. " this guild member.")
+    Booty.UI.ComponentsAPI.AttachTooltip(button, text, text .. " this guild member.")
     button.action = action
     button.ownerRow = row
     button:SetScript("OnClick", OnActionClick)
@@ -522,7 +522,7 @@ local function CreateActionButton(row, text, action, x)
 end
 
 local function AddCell(row, key, x, width)
-    row[key] = Booty.UI.Components.CreateLabel(row, nil, "OVERLAY", "GameFontHighlightSmall")
+    row[key] = Booty.UI.ComponentsAPI.CreateLabel(row, nil, "OVERLAY", "GameFontHighlightSmall")
     row[key]:SetPoint("TOPLEFT", row, "TOPLEFT", x, -1)
     row[key]:SetWidth(width)
     row[key]:SetHeight(18)
@@ -530,17 +530,17 @@ local function AddCell(row, key, x, width)
 end
 
 function RosterManagement.CreateRow(parent, index, rowHeight, controller)
-    local row = Booty.UI.Components.CreateControl(nil, parent)
+    local row = Booty.UI.ComponentsAPI.CreateControl(nil, parent)
     row.controller = controller
     row:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -134 - (index * rowHeight))
     row:SetWidth(560)
     row:SetHeight(rowHeight)
     row:EnableMouse(true)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    row.hover = Booty.UI.Components.CreateTexture(row, nil, "ARTWORK")
+    row.hover = Booty.UI.ComponentsAPI.CreateTexture(row, nil, "ARTWORK")
     row.hover:SetAllPoints(row); row.hover:SetTexture(0.65, 0.65, 0.65, 0.16); row.hover:Hide()
-    Booty.UI.Components.ApplyInsetSurface(row, "borderedRow")
-    row.selection = Booty.UI.Components.CreateTexture(row, nil, "ARTWORK")
+    Booty.UI.ComponentsAPI.ApplyInsetSurface(row, "borderedRow")
+    row.selection = Booty.UI.ComponentsAPI.CreateTexture(row, nil, "ARTWORK")
     row.selection:SetAllPoints(row)
     row.selection:SetTexture(0.65, 0.65, 0.65, 0.16)
     row.selection:Hide()
@@ -562,11 +562,11 @@ function RosterManagement.CreateRow(parent, index, rowHeight, controller)
     row.zone:Hide()
     row.lastOnline:Hide()
 
-    row.actionViewport, row.actionPanel = Booty.UI.Components.CreateClippedContent(row, 204)
+    row.actionViewport, row.actionPanel = Booty.UI.ComponentsAPI.CreateClippedContent(row, 204)
     row.actionViewport:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -20)
     row.actionViewport:SetWidth(640)
     row.actionViewport:SetHeight(204)
-    Booty.UI.Components.ApplyListSurface(row.actionPanel, "details")
+    Booty.UI.ComponentsAPI.ApplyListSurface(row.actionPanel, "details")
     row.actionPanel:Hide()
     row.promoteButton = CreateActionButton(row, "Promote", "promote", -28)
     row.demoteButton = CreateActionButton(row, "Demote", "demote", -4)
@@ -591,7 +591,7 @@ local rosterFieldNames = { notes = "publicNote", officer = "officerNote" }
 function RosterManagement.MeasureColumns(page, columns, members, available)
     if page.nativeGuildTab then Booty.Modules.NativeGuildLayout.Columns(columns,available,page.statusMode);return end
     if not page.columnMeasure then
-        page.columnMeasure = Booty.UI.Components.CreateLabel(page, nil, "OVERLAY", "GameFontHighlightSmall")
+        page.columnMeasure = Booty.UI.ComponentsAPI.CreateLabel(page, nil, "OVERLAY", "GameFontHighlightSmall")
         page.columnMeasure:Hide()
         page.columnMeasureFont, page.columnMeasureSize, page.columnMeasureFlags = page.columnMeasure:GetFont()
     end
@@ -632,7 +632,7 @@ function RosterManagement.MeasureColumns(page, columns, members, available)
     local growth = 0
     for index = 1, table.getn(columns) do growth = growth + columns[index].growthWeight end
     if growth == 0 then for index = 1, table.getn(columns) do columns[index].growthWeight = columns[index].fraction end end
-    Booty.UI.Components.Table.AllocateColumnWidths(columns, math.max(1, available - gaps))
+    Booty.UI.ComponentsAPI.Table.AllocateColumnWidths(columns, math.max(1, available - gaps))
 end
 
 function RosterManagement.ApplyRowColumns(row, columns, tableWidth)
@@ -718,7 +718,7 @@ function RosterManagement.ApplyMemberColors(row, visibleIndex)
     if row.controller and row.controller.page.nativeGuildTab then Booty.Modules.NativeGuildLayout.Row(row,settings);return end
     local background = settings.rosterBackgroundColor or defaultBackground
     local hover = settings.rosterHoverColor or defaultHover
-    Booty.UI.Components.SetAlternatingRowColor(row, background, visibleIndex, settings.rosterOddLightness)
+    Booty.UI.ComponentsAPI.SetAlternatingRowColor(row, background, visibleIndex, settings.rosterOddLightness)
     row.hover:SetTexture(hover[1], hover[2], hover[3], 1)
     row.selection:SetTexture(hover[1], hover[2], hover[3], 1)
 end
@@ -746,7 +746,7 @@ function RosterManagement.BindRow(row, member, visibleIndex, selectedName, rowHe
     RosterManagement.ApplyMemberColors(row, visibleIndex)
     if useClassColors then
         local classKey = string.upper(member.classFile or member.class or "")
-        local classColor = (RAID_CLASS_COLORS and RAID_CLASS_COLORS[classKey]) or Booty.UI.Components.Theme.classColors[classKey]
+        local classColor = (RAID_CLASS_COLORS and RAID_CLASS_COLORS[classKey]) or Booty.UI.ComponentsAPI.Theme.classColors[classKey]
         if classColor then
             row.name:SetTextColor(classColor.r * shade, classColor.g * shade, classColor.b * shade)
             row.class:SetTextColor(classColor.r * shade, classColor.g * shade, classColor.b * shade)
@@ -755,7 +755,7 @@ function RosterManagement.BindRow(row, member, visibleIndex, selectedName, rowHe
     row.expanded = member.name == selectedName and settings.playerDetailsStyle ~= "window"
     if row.expanded then
         row.selection:Show()
-        Booty.UI.Components.SetInsetBorder(row, false)
+        Booty.UI.ComponentsAPI.SetInsetBorder(row, false)
         row.actionPanel:Show()
         local expandedHeight = math.min(rowHeight + 208, row.availableHeight or (rowHeight + 208))
         row.actionViewport:SetHeight(math.max(1, expandedHeight - rowHeight - 4))
@@ -767,11 +767,11 @@ function RosterManagement.BindRow(row, member, visibleIndex, selectedName, rowHe
         row:SetHeight(expandedHeight)
         RosterManagement.BindMemberDetails(row, member)
         row:Show()
-        Booty.UI.Components.RefreshClippedContent(row.actionViewport)
+        Booty.UI.ComponentsAPI.RefreshClippedContent(row.actionViewport)
         return expandedHeight
     end
     if member.name == selectedName then row.selection:Show() else row.selection:Hide() end
-    Booty.UI.Components.SetInsetBorder(row, false)
+    Booty.UI.ComponentsAPI.SetInsetBorder(row, false)
     row.actionPanel:Hide(); row.actionViewport:Hide()
     row:SetHeight(rowHeight)
     row:Show()
@@ -782,7 +782,7 @@ function RosterManagement.HideRow(row)
     row.displayedMember = nil
     row.expanded = false
     row.selection:Hide()
-    Booty.UI.Components.Table.ResetRowBackdrop(row)
+    Booty.UI.ComponentsAPI.Table.ResetRowBackdrop(row)
     row.actionPanel:Hide()
     row:Hide()
 end
@@ -800,13 +800,13 @@ function RosterManagement.CreateListController(page, rowHeight, rowController)
         rowHeight = rowHeight,
         rowController = rowController,
     }
-    controller.scrollFrame = Booty.UI.Components.CreateScrollFrame(ControlName(page, "RosterScrollFrame"), page.tablePanel or page, "FauxScrollFrameTemplate")
+    controller.scrollFrame = Booty.UI.ComponentsAPI.CreateScrollFrame(ControlName(page, "RosterScrollFrame"), page.tablePanel or page, "FauxScrollFrameTemplate")
     controller.scrollFrame:SetPoint("TOPLEFT", page, "TOPLEFT", -4, -145)
     controller.scrollFrame:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -6, 18)
     controller.scrollFrame.rowHeight = rowHeight
     controller.scrollFrame.listController = controller
     controller.scrollFrame:SetScript("OnVerticalScroll", OnListScroll)
-    Booty.UI.Components.RegisterSkinnedScrollBar(getglobal(ControlName(page, "RosterScrollFrameScrollBar")))
+    Booty.UI.ComponentsAPI.RegisterSkinnedScrollBar(getglobal(ControlName(page, "RosterScrollFrameScrollBar")))
     page.listController = controller
     return controller
 end
@@ -871,7 +871,7 @@ function RosterManagement.SetDataVisible(controller, visible)
     controller.addButton[method](controller.addButton)
     controller.controlButton[method](controller.controlButton)
     if not Booty.Services.Roster.CanManage("invite") and not page.nativeGuildTab then controller.addButton:Hide()
-    else Booty.UI.Components.SetButtonEnabled(controller.addButton, true) end
+    else Booty.UI.ComponentsAPI.SetButtonEnabled(controller.addButton, true) end
     if not Booty.Services.Roster.CanManage("control") and not page.nativeGuildTab then controller.controlButton:Hide() end
     controls.footer[method](controls.footer)
     local i
@@ -955,8 +955,8 @@ function RosterManagement.RenderList(page, visibleMembers, columns, selectedName
     controller.lastViewportHeight = availableHeight; controller.lastTableWidth = tableWidth
     controller.lastSelectedName = selectedName
     controller.lastVisibleRowCount = visibleRowCount
-    local offset = Booty.UI.Components.UpdateScrollFrame(controller.scrollFrame, table.getn(visibleMembers), visibleRowCount, rowHeight)
-    Booty.UI.Components.SetScrollBarVisible(scrollbar, needsScroll and availableHeight >= 48)
+    local offset = Booty.UI.ComponentsAPI.UpdateScrollFrame(controller.scrollFrame, table.getn(visibleMembers), visibleRowCount, rowHeight)
+    Booty.UI.ComponentsAPI.SetScrollBarVisible(scrollbar, needsScroll and availableHeight >= 48)
     page.measuredCapacity = visibleRowCount
     page.measuredOffset = offset
     page.measuredCount = table.getn(visibleMembers)
@@ -1237,7 +1237,7 @@ function RosterManagement.AttachInteractions(options)
         options.refresh(false)
     end)
     options.searchBox:SetScript("OnTextChanged", function() options.refresh(true) end)
-    if not page.nativeGuildTab then Booty.UI.Components.AttachPlaceholder(options.searchBox,"Search...") end
+    if not page.nativeGuildTab then Booty.UI.ComponentsAPI.AttachPlaceholder(options.searchBox,"Search...") end
     RosterManagement.SetListRefreshCallback(options.listController, options.refresh)
 
     page.layoutElapsed = 0; page.layoutWidth = 0; page.layoutHeight = 0
@@ -1295,7 +1295,7 @@ local function RosterCaptionWidth(page, control, padding, minimum)
     end
     local measure = page.rosterFilterMeasure
     if not measure then
-        measure = Booty.UI.Components.CreateLabel(page, nil, "OVERLAY", "GameFontHighlightSmall")
+        measure = Booty.UI.ComponentsAPI.CreateLabel(page, nil, "OVERLAY", "GameFontHighlightSmall")
         measure:SetWidth(0); measure:Hide(); page.rosterFilterMeasure = measure
     end
     measure:SetFont(font, size, flags); measure:SetText(caption)
@@ -1317,9 +1317,9 @@ function RosterManagement.LayoutChrome(page, controls, motdText)
     local getPresentation = page.host and page.host.GetPresentationSetting
     local menuStyle = getPresentation and getPresentation("menuStyle") or "buttons"
     local tabs = menuStyle == "tabs" or menuStyle == "bottomTabs"
-    local leftOutset = 1.5 + (tabs and (Booty.UI.Components.IsClassicSkin() and 0 or 5) or 0)
-    if page.tablePanel then Booty.UI.Components.JoinSurfaceEdges(page.tablePanel, true, true, leftOutset, 1.5) end
-    if page.actionsPanel then Booty.UI.Components.JoinSurfaceEdges(page.actionsPanel, true, false, leftOutset, 1.5) end
+    local leftOutset = 1.5 + (tabs and (Booty.UI.ComponentsAPI.IsClassicSkin() and 0 or 5) or 0)
+    if page.tablePanel then Booty.UI.ComponentsAPI.JoinSurfaceEdges(page.tablePanel, true, true, leftOutset, 1.5) end
+    if page.actionsPanel then Booty.UI.ComponentsAPI.JoinSurfaceEdges(page.actionsPanel, true, false, leftOutset, 1.5) end
     local actionBottom = getPresentation and getPresentation("hideStatusVersionBar") and 3.5 or 6
     if page.actionsPanel then page.actionsPanel:SetHeight(28 + actionBottom) end
     local width, height = RosterSpan(page)
@@ -1341,7 +1341,7 @@ function RosterManagement.LayoutChrome(page, controls, motdText)
         controls.footer:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -42 + headerShift)
         controls.footer:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -42 + headerShift)
     end
-    controls.footer:SetHeight(17 + Booty.UI.Components.MeasureTextHeight(controls.footer.guild, math.max(1, width - 16)) + Booty.UI.Components.MeasureTextHeight(controls.footer.motd, math.max(1, width - 16), true))
+    controls.footer:SetHeight(17 + Booty.UI.ComponentsAPI.MeasureTextHeight(controls.footer.guild, math.max(1, width - 16)) + Booty.UI.ComponentsAPI.MeasureTextHeight(controls.footer.motd, math.max(1, width - 16), true))
 
     if controls.footer.rule then controls.footer.rule:Hide() end
     if page.tablePanel then
@@ -1372,12 +1372,12 @@ function RosterManagement.LayoutChrome(page, controls, motdText)
         controls.rankFilter.bootyFlowWidth = RosterCaptionWidth(page, controls.rankFilter, 30, 84)
         controls.rankFilter:Show(); table.insert(flow, controls.rankFilter)
     else controls.rankFilter:Hide() end
-    local filterBottom = Booty.UI.Components.LayoutFlow(page.filterToolbar or page.tablePanel or page, flow, 6, 8, available, 8)
+    local filterBottom = Booty.UI.ComponentsAPI.LayoutFlow(page.filterToolbar or page.tablePanel or page, flow, 6, 8, available, 8)
     if table.getn(flow) > 0 then
         local last = flow[table.getn(flow)]
         local _, _, _, lastX, lastY = last:GetPoint(1)
         x, y = lastX + math.min(available, last.bootyFlowWidth) + 8, lastY
-        Booty.UI.Components.ReflowControlText(controls.classFilter); Booty.UI.Components.ReflowControlText(controls.rankFilter)
+        Booty.UI.ComponentsAPI.ReflowControlText(controls.classFilter); Booty.UI.ComponentsAPI.ReflowControlText(controls.rankFilter)
     end
     local offlineLabelWidth = settings.rosterShowOffline ~= false and RosterCaptionWidth(page, controls.showOffline.label, 2, 70) or 0
     local offlineWidth = settings.rosterShowOffline ~= false and offlineLabelWidth + 26 or 0
@@ -1414,13 +1414,13 @@ function RosterManagement.LayoutChrome(page, controls, motdText)
     for actionIndex = 1, actionCount do
         local action = controls.actions[actionIndex]
         if action.available then
-            if action.permission then Booty.UI.Components.SetButtonEnabled(action.button, true) end
+            if action.permission then Booty.UI.ComponentsAPI.SetButtonEnabled(action.button, true) end
             action.button:Show()
             action.button:ClearAllPoints()
             action.button:SetScale(1)
             action.button:SetWidth(math.floor(action.width * widthScale))
             action.button:SetHeight(22)
-            Booty.UI.Components.FitButtonLabel(action.button, action.button:GetWidth() - 16)
+            Booty.UI.ComponentsAPI.FitButtonLabel(action.button, action.button:GetWidth() - 16)
             action.button:SetPoint("BOTTOMLEFT", page.actionsPanel or page, "BOTTOMLEFT", actionX, actionBottom)
             actionX = actionX + math.floor(action.width * widthScale) + 6
         else action.button:Hide() end
@@ -1440,7 +1440,7 @@ function RosterManagement.LayoutChrome(page, controls, motdText)
 end
 
 function RosterManagement.CreateMemberDetails(row)
-    local C, panel = Booty.UI.Components, row.actionPanel
+    local C, panel = Booty.UI.ComponentsAPI, row.actionPanel
     row.details = {}
     local function Text(key, y, color, small)
         local label = small and C.CreateColumnLabel(panel, "", color) or C.CreateComponentLabel(panel, "", color)
@@ -1465,7 +1465,7 @@ function RosterManagement.CreateMemberDetails(row)
 end
 
 function RosterManagement.OpenNoteEditor(row, key)
-    local page, C, service = row.controller.page or row:GetParent(), Booty.UI.Components, Booty.Services.Roster
+    local page, C, service = row.controller.page or row:GetParent(), Booty.UI.ComponentsAPI, Booty.Services.Roster
     local member = row.displayedMember
     if not member or not service.CanManage(key) then return end
     if not page.noteEditor then
@@ -1491,7 +1491,7 @@ function RosterManagement.OpenNoteEditor(row, key)
 end
 
 function RosterManagement.BindMemberDetails(row, member)
-    local C, service = Booty.UI.Components, Booty.Services.Roster
+    local C, service = Booty.UI.ComponentsAPI, Booty.Services.Roster
     if not row.details then RosterManagement.CreateMemberDetails(row) end
     local officerVisible = service.CanManage("viewOfficerNote")
     row.officer:SetText(officerVisible and (member.officerNote or "") or "")
@@ -1527,7 +1527,7 @@ function RosterManagement.BindMemberDetails(row, member)
 end
 
 function RosterManagement.OpenMemberMenu(row)
-    local page, C = row:GetParent(), Booty.UI.Components
+    local page, C = row:GetParent(), Booty.UI.ComponentsAPI
     if not page.memberMenu then
         page.memberMenu = C.CreateContextMenu(page, {
             { "Whisper", "whisper" }, { "Invite", "group" }, { "Target", "target" },
@@ -1554,10 +1554,10 @@ function RosterManagement.OpenMemberMenu(row)
 end
 
 function RosterManagement.BindPermissionEvents(page)
-    local watcher = Booty.UI.Components.CreateContainer(nil, page)
+    local watcher = Booty.UI.ComponentsAPI.CreateContainer(nil, page)
     local function Refresh(force)
         if not IsRosterVisible(page) then return end
-        local C, service = Booty.UI.Components, Booty.Services.Roster
+        local C, service = Booty.UI.ComponentsAPI, Booty.Services.Roster
         if service.ReadManagementState then
             local flags, rank, rankCount, playerName = service.ReadManagementState()
             if not force and watcher.managementFlags == flags and watcher.managementRank == rank

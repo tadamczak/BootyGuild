@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.16 — 2026-12-05
+
+- Update shared UI integration. Requires BootyLib 0.2.0-dev.2 or later.
+
 ## 0.1.0-dev.15 — 2026-12-05
 
 - Use shared BootyLib artwork and surfaces in the roster and Guild Stats.

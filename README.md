@@ -6,7 +6,7 @@ BootyGuild provides a persistent guild roster, member details and guild statisti
 
 Click **Last online** in either Guild view to sort by the full period of absence, from online and most recent to oldest; click again to reverse the order.
 
-Install `BootyGuild` with `BootyLib` 0.2.0-dev.1 or later in `Interface/AddOns`, then restart the game. Use the minimap icon to open Guild, Guild Stats or Settings. Booty Suite combines these views and settings in its own window.
+Install `BootyGuild` with `BootyLib` 0.2.0-dev.2 or later in `Interface/AddOns`, then restart the game. Use the minimap icon to open Guild, Guild Stats or Settings. Booty Suite combines these views and settings in its own window.
 
 Join a guild to use Guild and Guild Stats. Scan Guild Data to capture the roster. Live tracking is on by default and refreshes guild data only while a Guild view is visible; an existing saved opt-out is preserved. Guild Stats supports sorting, filters and grouped or raw results. Export Guild captures fresh data and offers a reload to save it to disk. Reload waits until other Booty products have no active raid or recording.
 

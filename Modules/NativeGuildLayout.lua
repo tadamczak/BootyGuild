@@ -1,5 +1,5 @@
 local Guild=BootyGuild
-local UI=Guild.UI.Components
+local UI=Guild.UI.ComponentsAPI
 local Layout={}
 Guild.Modules.NativeGuildLayout=Layout
 local buttonArtwork={normal="Interface\\Buttons\\UI-Panel-Button-Up",pushed="Interface\\Buttons\\UI-Panel-Button-Down",

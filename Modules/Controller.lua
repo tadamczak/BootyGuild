@@ -1,5 +1,5 @@
 local Guild = BootyGuild
-local UI, Roster, Statistics = Guild.UI.Components, Guild.Modules.RosterManagement, Guild.Modules.GuildStatistics
+local UI, Roster, Statistics = Guild.UI.ComponentsAPI, Guild.Modules.RosterManagement, Guild.Modules.GuildStatistics
 local Scan = Guild.Core.GuildScanController
 local Controller = {}
 Guild.Controller = Controller
