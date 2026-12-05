@@ -20,13 +20,12 @@ end
 function RosterManagement.CreateSections(page)
     if page.tablePanel then return end
     local C = Booty.UI.Components
-    local backdrop = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 8, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } }
     page.tablePanel = C.CreateContainer(nil, page)
     page.actionsPanel = C.CreateContainer(nil, page)
     local _, panel
     for _, panel in ipairs({page.tablePanel, page.actionsPanel}) do
-        panel:EnableMouse(false); panel:SetBackdrop(backdrop)
-        C.RegisterSkinnedSurface(panel, "content", backdrop, {0.025, 0.022, 0.018, 0.99}, {0.36, 0.36, 0.34, 1})
+        panel:EnableMouse(false)
+        C.Window.ApplyContentSurface(panel)
     end
     C.JoinSurfaceEdges(page.tablePanel, true, true)
     C.JoinSurfaceEdges(page.actionsPanel, true, false)
@@ -73,12 +72,7 @@ function RosterManagement.CreateShell(page, contentPanel)
     page.fittedPanel = Booty.UI.Components.CreateContainer(nil, contentPanel)
     page.fittedPanel:SetFrameLevel(contentPanel:GetFrameLevel())
     page.fittedPanel:SetAllPoints(contentPanel)
-    -- An unstyled host page can return no values from the native getter.
-    -- Keep an explicit nil argument: SetBackdrop() is not SetBackdrop(nil).
-    local contentBackdrop = contentPanel:GetBackdrop()
-    page.fittedPanel:SetBackdrop(contentBackdrop)
-    page.fittedPanel:SetBackdropColor(0.025, 0.022, 0.018, 0.99)
-    page.fittedPanel:SetBackdropBorderColor(0.36, 0.36, 0.34, 1)
+    Booty.UI.Components.Window.ApplyFittedContentSurface(page.fittedPanel, contentPanel)
     page.fittedPanel:Hide()
     return { searchLabel = searchLabel, searchBox = searchBox, status = status, lastScan = lastScan }
 end
@@ -164,8 +158,7 @@ function RosterManagement.CreateGuildControls(page)
 
     page.footer = Booty.UI.Components.CreateControl(nil, page)
     page.footer:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 4, 4); page.footer:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -4, 4); page.footer:SetHeight(38)
-    page.footer:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 8, edgeSize = 8, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-    Booty.UI.Components.RegisterSkinnedSurface(page.footer, "content", { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12 }, {0.025, 0.022, 0.018, 0.99}, {0.36, 0.36, 0.34, 1})
+    Booty.UI.Components.Window.ApplyContentSurface(page.footer, true)
     page.footer.guild = Booty.UI.Components.CreateLabel(page.footer, nil, "OVERLAY", "GameFontNormalSmall"); page.footer.guild:SetPoint("TOPLEFT", page.footer, "TOPLEFT", 8, -4)
     page.footer.motd = Booty.UI.Components.CreateLabel(page.footer, nil, "OVERLAY", "GameFontHighlightSmall"); page.footer.motd:SetPoint("BOTTOMLEFT", page.footer, "BOTTOMLEFT", 8, 6); page.footer.motd:SetJustifyH("LEFT")
     page.footer:SetScript("OnClick", controls.OpenGMOTD)
@@ -244,13 +237,9 @@ function RosterManagement.CreateFilterView(page)
     page.showOfflineCheck.label:SetPoint("LEFT", page.showOfflineCheck, "RIGHT", 2, 0)
     page.showOfflineCheck.label:SetText("Show offline")
 
-    page.modeButton = Booty.UI.Components.CreateControl(nil, page.tablePanel or page)
-    page.modeButton:SetWidth(22); page.modeButton:SetHeight(22)
+    page.modeButton = Booty.UI.Components.Table.CreatePageSwitchButton(page.tablePanel or page)
     -- Spellbook artwork has transparent right padding; align its visible edge with the scrollbar arrows.
     page.modeButton:SetPoint("TOPRIGHT", page, "TOPRIGHT", -6, -102)
-    page.modeButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
-    page.modeButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
-    page.modeButton:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight")
     page.modeButton.label = Booty.UI.Components.CreateLabel(page.modeButton, nil, "OVERLAY", "GameFontNormalSmall")
     page.modeButton.label:SetPoint("RIGHT", page.modeButton, "LEFT", -4, 0)
     page.modeButton.label:SetText("Show Player Status")
@@ -518,7 +507,7 @@ local function OnRowLeave()
     if this.displayedMember and this.controller and not this.controller.isSelected(this.displayedMember) then
         if this.controller.page.nativeGuildTab then Booty.Modules.NativeGuildLayout.Row(this,RosterManagement.GetSettings(this.controller.page))
         elseif this.memberBackground then Booty.UI.Components.SetRowColor(this, this.memberBackground, 1) end
-        this:SetBackdropBorderColor(0, 0, 0, 0)
+        Booty.UI.Components.SetInsetBorder(this, false)
     end
 end
 
@@ -550,10 +539,7 @@ function RosterManagement.CreateRow(parent, index, rowHeight, controller)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.hover = Booty.UI.Components.CreateTexture(row, nil, "ARTWORK")
     row.hover:SetAllPoints(row); row.hover:SetTexture(0.65, 0.65, 0.65, 0.16); row.hover:Hide()
-    row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 8, edgeSize = 8, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-    row:SetBackdropColor(0, 0, 0, 0)
-    row:SetBackdropBorderColor(0, 0, 0, 0)
-    Booty.UI.Components.RegisterSkinnedSurface(row, "row", { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 8, edgeSize = 8, insets = { left = 2, right = 2, top = 2, bottom = 2 } }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 })
+    Booty.UI.Components.ApplyInsetSurface(row, "borderedRow")
     row.selection = Booty.UI.Components.CreateTexture(row, nil, "ARTWORK")
     row.selection:SetAllPoints(row)
     row.selection:SetTexture(0.65, 0.65, 0.65, 0.16)
@@ -580,9 +566,7 @@ function RosterManagement.CreateRow(parent, index, rowHeight, controller)
     row.actionViewport:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -20)
     row.actionViewport:SetWidth(640)
     row.actionViewport:SetHeight(204)
-    row.actionPanel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 8, edgeSize = 8, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-    row.actionPanel:SetBackdropColor(0, 0, 0, 0)
-    row.actionPanel:SetBackdropBorderColor(0.30, 0.34, 0.30, 1)
+    Booty.UI.Components.ApplyListSurface(row.actionPanel, "details")
     row.actionPanel:Hide()
     row.promoteButton = CreateActionButton(row, "Promote", "promote", -28)
     row.demoteButton = CreateActionButton(row, "Demote", "demote", -4)
@@ -771,7 +755,7 @@ function RosterManagement.BindRow(row, member, visibleIndex, selectedName, rowHe
     row.expanded = member.name == selectedName and settings.playerDetailsStyle ~= "window"
     if row.expanded then
         row.selection:Show()
-        row:SetBackdropBorderColor(0, 0, 0, 0)
+        Booty.UI.Components.SetInsetBorder(row, false)
         row.actionPanel:Show()
         local expandedHeight = math.min(rowHeight + 208, row.availableHeight or (rowHeight + 208))
         row.actionViewport:SetHeight(math.max(1, expandedHeight - rowHeight - 4))
@@ -787,7 +771,7 @@ function RosterManagement.BindRow(row, member, visibleIndex, selectedName, rowHe
         return expandedHeight
     end
     if member.name == selectedName then row.selection:Show() else row.selection:Hide() end
-    row:SetBackdropBorderColor(0, 0, 0, 0)
+    Booty.UI.Components.SetInsetBorder(row, false)
     row.actionPanel:Hide(); row.actionViewport:Hide()
     row:SetHeight(rowHeight)
     row:Show()
@@ -798,8 +782,7 @@ function RosterManagement.HideRow(row)
     row.displayedMember = nil
     row.expanded = false
     row.selection:Hide()
-    row:SetBackdropColor(0, 0, 0, 0)
-    row:SetBackdropBorderColor(0, 0, 0, 0)
+    Booty.UI.Components.Table.ResetRowBackdrop(row)
     row.actionPanel:Hide()
     row:Hide()
 end

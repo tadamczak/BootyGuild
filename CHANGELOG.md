@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.15 — 2026-12-05
+
+- Use shared BootyLib artwork and surfaces in the roster and Guild Stats.
+
 ## 0.1.0-dev.14 — 2026-11-27
 
 - Sort Last online by the complete absence (years, months, days and hours) in both Guild views; online members are the most recent.

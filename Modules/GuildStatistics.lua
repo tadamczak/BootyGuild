@@ -84,8 +84,7 @@ local function CreateMemberTable(page, refresh)
     end
     for index = 1, 30 do
         local row = UI.CreateControl(nil, page); row:SetHeight(23)
-        row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" }); row:SetBackdropColor(0, 0, 0, 0)
-        UI.RegisterSkinnedSurface(row, "row", { bgFile = "Interface\\Buttons\\WHITE8X8" }, {0,0,0,0}, {0,0,0,0})
+        UI.ApplyInsetSurface(row, "row")
         row.name = UI.CreateLabel(row, nil, "OVERLAY", "GameFontHighlightSmall")
         row.class = UI.CreateLabel(row, nil, "OVERLAY", "GameFontHighlightSmall")
         row.rank = UI.CreateLabel(row, nil, "OVERLAY", "GameFontHighlightSmall")
@@ -339,12 +338,6 @@ local function LayoutTable(controller, rowWidth)
     UI.Table.FitHeaders(controller.table.headers, 12)
 end
 
-local function SetClassIcon(texture, className)
-    local coordinates = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[string.upper(tostring(className or ""))]
-    texture:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
-    if coordinates then texture:SetTexCoord(coordinates[1],coordinates[2],coordinates[3],coordinates[4]) else texture:SetTexCoord(0,1,0,1) end
-end
-
 local function SetRowDecorations(row, kind, child, stripeIndex, background, lightness)
     UI.SetProjectButtonOutline(row, kind=="group" or kind=="rawHeader")
     row.childBorder:Hide();row.classIcon:Hide()
@@ -382,13 +375,13 @@ local function RenderTable(controller)
                 local valueX=math.min(190,math.max(110,math.floor(rowWidth*0.42)))
                 UI.Table.Cell(row.name,row,left,valueX-left-6,23,entry.label);UI.Table.Cell(row.class,row,valueX,rowWidth-valueX-6,23,entry.countText);row.rank:Hide();row.level:Hide();row.class:Show()
                 if entry.kind=="rawClass" then local rawColor=ClassColor(entry.className);row.name:SetTextColor(rawColor.r or rawColor[1],rawColor.g or rawColor[2],rawColor.b or rawColor[3]) else row.name:SetTextColor(1,1,1) end
-                if entry.kind=="rawClass" then row.classIcon:ClearAllPoints();row.classIcon:SetPoint("LEFT",row,"LEFT",8,0);SetClassIcon(row.classIcon,entry.className);row.classIcon:Show() end
+                if entry.kind=="rawClass" then row.classIcon:ClearAllPoints();row.classIcon:SetPoint("LEFT",row,"LEFT",8,0);UI.SetClassIcon(row.classIcon,entry.className) end
             else
                 local member, columns = entry.member, controller.table.columns
                 local x = 0
                 local iconInset=entry.child and 18 or 6
                 local nameInset=iconInset+20
-                row.classIcon:ClearAllPoints();row.classIcon:SetPoint("LEFT",row,"LEFT",iconInset,0);SetClassIcon(row.classIcon,member.class);row.classIcon:Show()
+                row.classIcon:ClearAllPoints();row.classIcon:SetPoint("LEFT",row,"LEFT",iconInset,0);UI.SetClassIcon(row.classIcon,member.class)
                 UI.Table.Cell(row.name, row, x + nameInset, columns[1].width - nameInset - 4, 23, member.name); x = x + columns[1].width
                 local color = ClassColor(member.class); row.name:SetTextColor(color.r or color[1], color.g or color[2], color.b or color[3])
                 UI.Table.Cell(row.class, row, x, columns[2].width - 4, 23, DisplayClass(member.class)); row.class:SetTextColor(color.r or color[1],color.g or color[2],color.b or color[3]); x = x + columns[2].width
