@@ -154,7 +154,7 @@ function Layout.Row(row,settings)
         row.hover:ClearAllPoints();row.hover:SetPoint("TOPLEFT",row,"TOPLEFT",4,-2);row.hover:SetWidth(width);row.hover:SetHeight(16)
         row.selection:ClearAllPoints();row.selection:SetPoint("TOPLEFT",row,"TOPLEFT",4,-2);row.selection:SetWidth(width);row.selection:SetHeight(16)
     end
-    row.hover:SetTexture("Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar");row.selection:SetTexture("Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar")
+    UI.SetTextureSource(row.hover, "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar");UI.SetTextureSource(row.selection, "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar")
     row.hover:SetBlendMode("ADD");row.selection:SetBlendMode("ADD")
-    row.hover:SetVertexColor(tint[1],tint[2],tint[3]);row.selection:SetVertexColor(tint[1],tint[2],tint[3])
+    UI.SetTextureTint(row.hover, tint[1],tint[2],tint[3]);UI.SetTextureTint(row.selection, tint[1],tint[2],tint[3])
 end

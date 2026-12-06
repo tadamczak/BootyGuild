@@ -451,8 +451,8 @@ end
 local function OnStatisticsScan() this.statisticsController.startScan("statistics") end
 local function SetControlText(control,text) if control.label then control.label:SetText(text) else control:SetText(text) end end
 local function SetGroupByEnabled(view,enabled)
-    if enabled then view.groupButton:Enable();view.groupButton.label:SetTextColor(1,1,1);view.groupButton.arrow:SetVertexColor(1,1,1)
-    else view.groupPanel:Hide();view.groupButton:Disable();view.groupButton.label:SetTextColor(0.45,0.45,0.45);view.groupButton.arrow:SetVertexColor(0.45,0.45,0.45) end
+    if enabled then view.groupButton:Enable();view.groupButton.label:SetTextColor(1,1,1);UI.SetTextureTint(view.groupButton.arrow, 1,1,1)
+    else view.groupPanel:Hide();view.groupButton:Disable();view.groupButton.label:SetTextColor(0.45,0.45,0.45);UI.SetTextureTint(view.groupButton.arrow, 0.45,0.45,0.45) end
     if UI.SetClassicButtonDisabled then UI.SetClassicButtonDisabled(view.groupButton,not enabled) end
 end
 

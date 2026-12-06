@@ -172,7 +172,7 @@ function RosterManagement.CreateGuildControls(page)
     page.footer.rule = Booty.UI.ComponentsAPI.CreateTexture(page, nil, "ARTWORK")
     page.footer.rule:SetPoint("TOPLEFT", page.footer, "BOTTOMLEFT", 8, -8)
     page.footer.rule:SetPoint("TOPRIGHT", page.footer, "BOTTOMRIGHT", 0, -8)
-    page.footer.rule:SetHeight(1); page.footer.rule:SetTexture(0.55, 0.42, 0.16, 0.75)
+    page.footer.rule:SetHeight(1); Booty.UI.ComponentsAPI.SetTextureFill(page.footer.rule, 0.55, 0.42, 0.16, 0.75)
     return controls
 end
 
@@ -538,11 +538,11 @@ function RosterManagement.CreateRow(parent, index, rowHeight, controller)
     row:EnableMouse(true)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.hover = Booty.UI.ComponentsAPI.CreateTexture(row, nil, "ARTWORK")
-    row.hover:SetAllPoints(row); row.hover:SetTexture(0.65, 0.65, 0.65, 0.16); row.hover:Hide()
+    row.hover:SetAllPoints(row); Booty.UI.ComponentsAPI.SetTextureFill(row.hover, 0.65, 0.65, 0.65, 0.16); row.hover:Hide()
     Booty.UI.ComponentsAPI.ApplyInsetSurface(row, "borderedRow")
     row.selection = Booty.UI.ComponentsAPI.CreateTexture(row, nil, "ARTWORK")
     row.selection:SetAllPoints(row)
-    row.selection:SetTexture(0.65, 0.65, 0.65, 0.16)
+    Booty.UI.ComponentsAPI.SetTextureFill(row.selection, 0.65, 0.65, 0.65, 0.16)
     row.selection:Hide()
 
     AddCell(row, "name", 7, 125)
@@ -719,8 +719,8 @@ function RosterManagement.ApplyMemberColors(row, visibleIndex)
     local background = settings.rosterBackgroundColor or defaultBackground
     local hover = settings.rosterHoverColor or defaultHover
     Booty.UI.ComponentsAPI.SetAlternatingRowColor(row, background, visibleIndex, settings.rosterOddLightness)
-    row.hover:SetTexture(hover[1], hover[2], hover[3], 1)
-    row.selection:SetTexture(hover[1], hover[2], hover[3], 1)
+    Booty.UI.ComponentsAPI.SetTextureFill(row.hover, hover[1], hover[2], hover[3], 1)
+    Booty.UI.ComponentsAPI.SetTextureFill(row.selection, hover[1], hover[2], hover[3], 1)
 end
 
 function RosterManagement.BindRow(row, member, visibleIndex, selectedName, rowHeight, lowestRankIndex, useClassColors)

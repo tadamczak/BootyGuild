@@ -44,8 +44,8 @@ function NativeGuildTab.Create(options)
             end
         end
         if owned then
-            portrait:SetTexture(savedTexture)
-            if savedCoords then portrait:SetTexCoord(unpack(savedCoords)) end
+            UI.SetTextureSource(portrait, savedTexture)
+            if savedCoords then UI.SetTextureCoordinates(portrait, unpack(savedCoords)) end
         end
         savedTexture, savedCoords, appliedCoords, portraitOwned = nil, nil, nil, nil
     end
@@ -69,10 +69,10 @@ function NativeGuildTab.Create(options)
         savedTexture = portrait:GetTexture()
         if portrait.GetTexCoord and portrait.SetTexCoord then
             savedCoords = { portrait:GetTexCoord() }
-            portrait:SetTexCoord(0, 1, 0, 1)
+            UI.SetTextureCoordinates(portrait, 0, 1, 0, 1)
             appliedCoords = { portrait:GetTexCoord() }
         end
-        portrait:SetTexture(portraitTexture)
+        UI.SetTextureSource(portrait, portraitTexture)
         portraitOwned = true
         SyncLogoButton()
     end
