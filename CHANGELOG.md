@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.19 — 2026-12-08
+
+- Complete roster/statistics controller ownership, isolate guild information writes and roster queries, and coordinate feature views through explicit operations.
+- Preserve existing UI, live tracking, profiles, saved data and public APIs.
+
 ## 0.1.0-dev.18 — 2026-12-08
 
 - Organize roster, statistics and native Guild integration by feature, preserving settings, profiles and public APIs.

@@ -1,10 +1,9 @@
 local Guild = BootyGuild
-local UI, Roster, Statistics = Guild.UI.ComponentsAPI, Guild.Modules.RosterManagement, Guild.Modules.GuildStatistics
+local UI, Roster = Guild.UI.ComponentsAPI, Guild.Modules.RosterManagement
 local Scan = Guild.Core.GuildScanController
 local Controller = {}
 Guild.Controller = Controller
 local runtime
-local function IsRoster(key) return key == "roster" or key == "nativeRoster" end
 local eventNames={"GUILD_ROSTER_UPDATE","PLAYER_GUILD_UPDATE","PLAYER_ENTERING_WORLD"}
 local function Message(value,fallback)
     if type(value)=="table" then value=value.message or value.code end
@@ -72,8 +71,7 @@ function Controller.IsAvailable()
 end
 
 local function StopProgress()
-    local _, view
-    for _, view in pairs(runtime.views) do if view.progress then UI.ProgressBar.Stop(view.progress) end end
+    for _, view in pairs(runtime.views) do if view.StopProgress then view:StopProgress() end end
 end
 
 local function Complete(snapshot)
@@ -82,11 +80,11 @@ local function Complete(snapshot)
     if not Guild.Database.StoreRosterSnapshot(snapshot) then return false end
     Scan.Finish(runtime.scan)
     StopProgress()
-    local statistics = runtime.views.statistics
-    for key, roster in pairs(runtime.views) do
-        if IsRoster(key) then Roster.SetReady(roster.page.dataController,true);Roster.SetRefreshPending(roster.page.dataController,false);roster:Refresh() end
+    for key, view in pairs(runtime.views) do
+        if key ~= "statistics" and view.OnScanComplete then view:OnScanComplete() end
     end
-    if statistics then Statistics.SetReady(statistics.controller,true);statistics:Refresh() end
+    local statistics = runtime.views.statistics
+    if statistics then statistics:OnScanComplete() end
     if mode == "reload" then UI.ShowOpaquePopup("BOOTY_GUILD_RELOAD")
     elseif mode ~= "quiet" then Print("Guild data loaded successfully. Members: "..Guild.Database.CountRosterMembers()..".") end
     Scan.ClearOrigin(runtime.scan)
@@ -96,10 +94,10 @@ end
 local function ScanFailed()
     StopProgress()
     local statistics = runtime.views.statistics
-    for key, roster in pairs(runtime.views) do
-        if IsRoster(key) then Roster.SetRefreshPending(roster.page.dataController,false);roster:Refresh() end
+    for key, view in pairs(runtime.views) do
+        if key ~= "statistics" and view.OnScanFailed then view:OnScanFailed() end
     end
-    if statistics then Statistics.HandleScanFailure(statistics.controller) end
+    if statistics then statistics:OnScanFailed() end
     Scan.ClearOrigin(runtime.scan)
     Print("Guild scan could not finish. Join a guild and try again.")
 end
@@ -113,10 +111,10 @@ function Controller.RequestShared(origin)
     if not Controller.IsAvailable() then return false end
     if not Scan.RequestShared(runtime.scan,origin) then return false end
     local statistics = runtime.views.statistics
-    for key, roster in pairs(runtime.views) do
-        if IsRoster(key) then Roster.SetRefreshPending(roster.page.dataController,true) end
+    for key, view in pairs(runtime.views) do
+        if key ~= "statistics" and view.OnSharedScanStarted then view:OnSharedScanStarted() end
     end
-    if statistics then Statistics.BeginScan(statistics.controller) end
+    if statistics then statistics:OnSharedScanStarted() end
     return true
 end
 
@@ -144,7 +142,7 @@ function Controller.Initialize(host)
         tryComplete=Complete,
         onStart=function(_,controller)
             for _,view in pairs(runtime.views) do
-                if view.progress and view.frame:IsVisible() then UI.ProgressBar.Start(view.progress,"Scanning guild data",controller.startedAt,7,94) end
+                if view.OnScanStarted then view:OnScanStarted(controller.startedAt) end
             end
         end,
         onFailure=ScanFailed,
@@ -173,8 +171,8 @@ function Controller.HandleEvent(name,unit)
     if not runtime or runtime.stopped then return end
     if name == "GUILD_ROSTER_UPDATE" then
         Scan.HandleRosterUpdate(runtime.scan)
-        for key, roster in pairs(runtime.views) do
-            if IsRoster(key) then Roster.HandleGuildRosterUpdate(roster.page.dataController,false,Scan.IsPending(runtime.scan)) end
+        for _, view in pairs(runtime.views) do
+            if view.OnRosterUpdate then view:OnRosterUpdate(Scan.IsPending(runtime.scan)) end
         end
     elseif name == "PLAYER_GUILD_UPDATE" and (unit==nil or unit=="player") then
         if not Guild.Services.Roster.IsInGuild() then
@@ -186,28 +184,39 @@ function Controller.HandleEvent(name,unit)
 end
 
 local function FeatureContext()
-    return {controller=Controller,runtime=runtime,getData=CurrentData,printMessage=Print}
+    return {
+        getData=CurrentData,printMessage=Print,isAvailable=Controller.IsAvailable,
+        requestScan=Controller.RequestScan,requestSharedScan=Controller.RequestShared,
+        requestLiveScan=function() return not runtime.stopped and Scan.QueueLive(runtime.scan) end,
+        cancelLiveScan=function(origin)
+            -- The two roster hosts share a worker. Query the feature's public
+            -- demand instead of examining another view's private controller.
+            for _, view in pairs(runtime.views) do
+                if view ~= origin and view.HasLiveTracking and view:HasLiveTracking() then return false end
+            end
+            return Scan.CancelLive(runtime.scan)
+        end,
+        queueRefresh=function() Scan.Queue(runtime.scan) end,
+    }
 end
 function Controller.CreateRoster(parent,host,viewKey)
     Controller.Initialize(host)
-    return Guild.Features.RosterController.Create(parent,host,FeatureContext(),viewKey)
+    local view=Guild.Features.RosterController.Create(parent,host,FeatureContext(),viewKey)
+    runtime.views[viewKey or "roster"]=view
+    return view
 end
 function Controller.CreateStatistics(parent,host)
     Controller.Initialize(host)
-    return Guild.Features.StatisticsController.Create(parent,host,FeatureContext())
+    local view=Guild.Features.StatisticsController.Create(parent,host,FeatureContext())
+    runtime.views.statistics=view
+    return view
 end
 
 function Controller.SettingsChanged(key)
     if not runtime then return end
     if (runtime.settingsBatchDepth or 0) > 0 then runtime.settingsBatchDirty=true;return end
-    for viewKey,roster in pairs(runtime.views) do
-        if IsRoster(viewKey) then
-            if key=="rosterLiveTrackingEnabled" then
-                if roster.frame:IsVisible() and not runtime.stopped then Roster.ActivateDataController(roster.page.dataController,false)
-                else Roster.DeactivateDataController(roster.page.dataController) end
-            end
-            roster:Refresh()
-        end
+    for _,view in pairs(runtime.views) do
+        if view.OnSettingsChanged then view:OnSettingsChanged(key,not runtime.stopped) end
     end
     if key=="useBootyGuildTab" or key=="useBootyGuildLogo" or key=="rosterLiveTrackingEnabled" then runtime.nativeGuildTab:Sync() end
     local statistics=runtime.views.statistics
@@ -241,7 +250,7 @@ function Controller.Stop()
     if runtime.events then Attempt(runtime.events.UnregisterAllEvents,runtime.events) end
     if runtime.nativeGuildTab then Attempt(runtime.nativeGuildTab.Sync,runtime.nativeGuildTab) end
     for _,view in pairs(runtime.views) do
-        if view.progress then Attempt(UI.ProgressBar.Stop,view.progress) end
+        if view.StopProgress then Attempt(view.StopProgress,view) end
         if view.Hide then Attempt(view.Hide,view) end
     end
     runtime.cleanupPending=table.getn(failures)>0 or nil

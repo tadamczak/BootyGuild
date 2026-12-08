@@ -2,6 +2,11 @@ local Booty = BootyGuild
 
 Booty.Modules.RosterManagement = Booty.Modules.RosterManagement or {}
 local RosterManagement = Booty.Modules.RosterManagement
+local Query = Booty.Services.RosterQuery
+RosterManagement.MatchesFilters = Query.MatchesFilters
+RosterManagement.MatchesSearch = Query.MatchesSearch
+RosterManagement.FilterMembers = Query.FilterMembers
+RosterManagement.CompareMembers = Query.CompareMembers
 function RosterManagement.GetSettings(page) return page and page.rosterSettings or BootyGuildDB or {} end
 
 local function ControlName(page, suffix)
@@ -88,12 +93,11 @@ function RosterManagement.CreateGuildControls(page)
     exportButton:SetPoint("CENTER", page, "CENTER", 96, 12)
 
     page.guildInfoEditor = Booty.UI.ComponentsAPI.CreateTextEditor(ControlName(page, "GuildInfoEditor"), "Guild Information", 500, function(value)
-        if type(SetGuildInfoText) == "function" then SetGuildInfoText(value) end
+        Booty.Services.GuildInformation.SetInformation(value)
     end)
     page.guildInfoEditor.title:SetTextColor(unpack(Booty.UI.ComponentsAPI.Theme.colors.goldText))
     page.guildMotdEditor = Booty.UI.ComponentsAPI.CreateTextEditor(ControlName(page, "GuildMotdEditor"), "Guild Message of the Day", 128, function(value)
-        if page.nativeGuildTab and not Booty.Services.Roster.CanManage("motd") then return false end
-        if type(GuildSetMOTD) == "function" then GuildSetMOTD(value) end
+        return Booty.Services.GuildInformation.SetMessage(value, page.nativeGuildTab)
     end)
     OwnNativeDialog(page, page.guildInfoEditor); OwnNativeDialog(page, page.guildMotdEditor)
     page.guildInfoButton = Booty.UI.ComponentsAPI.CreateButton(page.actionsPanel or page, nil, "Guild Information", 108, 22)
@@ -110,11 +114,11 @@ function RosterManagement.CreateGuildControls(page)
     local controls = { scanButton = scanButton, refreshButton = refreshButton, exportButton = exportButton }
     function controls.OpenGMOTD()
         if page.nativeGuildTab and not Booty.Services.Roster.CanManage("motd") then return false end
-        page.guildMotdEditor:Open(type(GetGuildRosterMOTD) == "function" and GetGuildRosterMOTD() or "")
+        page.guildMotdEditor:Open(Booty.Services.GuildInformation.GetMessage(""))
         return true
     end
     function controls.OpenGuildInformation()
-        page.guildInfoEditor:Open(type(GetGuildInfoText) == "function" and GetGuildInfoText() or "")
+        page.guildInfoEditor:Open(Booty.Services.GuildInformation.GetInformation())
         return true
     end
     function controls.OpenAddMember()
@@ -174,45 +178,6 @@ function RosterManagement.CreateGuildControls(page)
     page.footer.rule:SetPoint("TOPRIGHT", page.footer, "BOTTOMRIGHT", 0, -8)
     page.footer.rule:SetHeight(1); Booty.UI.ComponentsAPI.SetTextureFill(page.footer.rule, 0.55, 0.42, 0.16, 0.75)
     return controls
-end
-
-function RosterManagement.CreateGuildActionHandler(options)
-    local pendingAction
-    local function Finish(apiFunction, verb)
-        if pendingAction and type(apiFunction) == "function" then
-            local memberName = pendingAction.name
-            if not Booty.Services.Roster.PerformMemberAction(pendingAction.action, memberName) then pendingAction = nil; return end
-            options.printMessage(verb .. " requested for " .. memberName .. ".")
-            options.queueRefresh()
-        end
-        pendingAction = nil
-    end
-    StaticPopupDialogs["BOOTY_GUILD_REMOVE"] = {
-        bootyProjectTitle = "Remove Guild Member", bootyProjectOwner = options.owner,
-        text = "%s", button1 = "Remove", button2 = "Cancel",
-        OnAccept = function() Finish(GuildUninvite, "Removal") end,
-        OnCancel = function() pendingAction = nil end,
-        timeout = 0, whileDead = 1, hideOnEscape = 1,
-    }
-    return function(action, requestedMember)
-        if action == "refresh" then options.queueRefresh(); return end
-        local data = options.getData()
-        local member = requestedMember or options.findMember(data, options.getSelectedName())
-        if not member or not Booty.Services.Roster.CanManage(action, member) then return end
-        if action == "group" then
-            Booty.Services.Roster.PerformMemberAction("group", member.name); return
-        elseif action == "remove" then
-            pendingAction = { name = member.name, action = action }
-            Booty.UI.ComponentsAPI.ShowOpaquePopup("BOOTY_GUILD_REMOVE", "Remove " .. member.name .. " from the guild?")
-            return
-        end
-        if action == "promote" or action == "demote" then
-            if Booty.Services.Roster.PerformMemberAction(action,member.name) then
-                options.printMessage((action=="promote" and "Promotion" or "Demotion").." requested for "..member.name..".")
-                options.queueRefresh()
-            end
-        end
-    end
 end
 
 function RosterManagement.CreateFilterView(page)
@@ -321,95 +286,6 @@ function RosterManagement.NeedsLayout(width, height, previousWidth, previousHeig
         or math.abs((tonumber(height) or 0) - (tonumber(previousHeight) or 0)) > 0.5
 end
 
-function RosterManagement.MatchesFilters(member, selectedClasses, selectedRanks, showOffline)
-    local className = tostring(member.class or "Unknown")
-    local rankName = tostring(member.rank or "Unknown")
-    if className == "" then className = "Unknown" end
-    if rankName == "" then rankName = "Unknown" end
-    if not showOffline and not member.online then return false end
-    return (not selectedClasses or selectedClasses[className]) and (not selectedRanks or selectedRanks[rankName])
-end
-
-function RosterManagement.MatchesSearch(member, query)
-    if query == "" then return true end
-    local searchable = string.lower(
-        tostring(member.name or "") .. " " .. tostring(member.level or "") .. " " ..
-        tostring(member.class or "") .. " " .. tostring(member.rank or "") .. " " ..
-        tostring(member.rankIndex or "") .. " " .. tostring(member.publicNote or "") .. " " ..
-        tostring(member.officerNote or "") .. " " .. tostring(member.zone or "") .. " " ..
-        tostring(member.status or "") .. " " .. tostring(member.online)
-    )
-    return string.find(searchable, query, 1, true) ~= nil
-end
-
-function RosterManagement.FilterMembers(target, data, query, selectedClasses, selectedRanks, showOffline)
-    local targetIndex
-    for targetIndex = table.getn(target), 1, -1 do table.remove(target, targetIndex) end
-    if not data or not data.members then return target end
-    local memberIndex
-    for memberIndex = 1, table.getn(data.members) do
-        local member = data.members[memberIndex]
-        if RosterManagement.MatchesSearch(member, query)
-            and RosterManagement.MatchesFilters(member, selectedClasses, selectedRanks, showOffline) then
-            table.insert(target, member)
-        end
-    end
-    return target
-end
-
-function RosterManagement.CreateFilterController(options)
-    local controller = {
-        page = options.page,
-        classToggle = options.classToggle,
-        rankToggle = options.rankToggle,
-        classPanel = options.classPanel,
-        rankPanel = options.rankPanel,
-        dismiss = options.dismiss,
-        selectedClasses = options.selectedClasses,
-        selectedRanks = options.selectedRanks,
-        getUniqueValues = options.getUniqueValues,
-        refresh = options.refresh,
-        classInitialized = false,
-        rankInitialized = false,
-    }
-
-    function controller:Hide()
-        self.classPanel:Hide(); self.rankPanel:Hide(); self.dismiss:Hide()
-    end
-
-    function controller:Build(data)
-        if self.page.filterData == data then return end
-        local classes = self.getUniqueValues(data, "class")
-        local ranks = self.getUniqueValues(data, "rank")
-        local index
-        if not self.classInitialized then
-            for index = 1, table.getn(classes) do self.selectedClasses[classes[index]] = true end
-            self.classInitialized = true
-        end
-        if not self.rankInitialized then
-            for index = 1, table.getn(ranks) do self.selectedRanks[ranks[index]] = true end
-            self.rankInitialized = true
-        end
-        Booty.UI.ComponentsAPI.FilterPanel.Refresh(self.classPanel, classes, self.selectedClasses, self.refresh)
-        Booty.UI.ComponentsAPI.FilterPanel.Refresh(self.rankPanel, ranks, self.selectedRanks, self.refresh)
-        self.page.filterData = data
-    end
-
-    controller.dismiss:SetScript("OnClick", function() controller:Hide() end)
-    controller.classToggle:SetScript("OnClick", function()
-        local show = not controller.classPanel:IsVisible()
-        controller:Hide()
-        if show then controller.classPanel:Show() end
-    end)
-    controller.rankToggle:SetScript("OnClick", function()
-        local show = not controller.rankPanel:IsVisible()
-        controller:Hide()
-        if show then controller.rankPanel:Show() end
-    end)
-    options.page.filterController = controller
-    return controller
-end
-
 function RosterManagement.CreateHeaders(page, onSort)
     local ui = { buttons = {}, controller = { onSort = onSort } }
     local index
@@ -444,32 +320,6 @@ function RosterManagement.CreateHeaders(page, onSort)
         for _,button in ipairs({ui.zone,ui.lastOnline,ui.notes,ui.officer}) do Booty.Modules.NativeGuildLayout.Header(button) end
     end
     return ui
-end
-
-local lastOnlineParts = {"lastOnlineYears", "lastOnlineMonths", "lastOnlineDays", "lastOnlineHours"}
-
-function RosterManagement.CompareMembers(a, b, sortKey, ascending)
-    if not sortKey then return string.lower(tostring(a.name or "")) < string.lower(tostring(b.name or "")) end
-    local aValue, bValue
-    if sortKey == "level" then
-        aValue, bValue = tonumber(a.level) or 0, tonumber(b.level) or 0
-    elseif sortKey == "rank" then
-        aValue, bValue = tonumber(a.rankIndex) or 999, tonumber(b.rankIndex) or 999
-    elseif sortKey == "lastOnlineHours" then
-        -- Keep the saved sort key, but compare all API duration components.
-        aValue, bValue = a.online and 0 or 1, b.online and 0 or 1
-        if aValue == bValue and not a.online then
-            for _, key in ipairs(lastOnlineParts) do
-                aValue, bValue = tonumber(a[key]) or 0, tonumber(b[key]) or 0
-                if aValue ~= bValue then break end
-            end
-        end
-    else
-        aValue, bValue = string.lower(tostring(a[sortKey] or "")), string.lower(tostring(b[sortKey] or ""))
-    end
-    if aValue == bValue then aValue, bValue = string.lower(tostring(a.name or "")), string.lower(tostring(b.name or "")) end
-    if ascending then return aValue < bValue end
-    return aValue > bValue
 end
 
 function RosterManagement.FormatLastOnline(member)
@@ -995,52 +845,6 @@ function RosterManagement.UpdateSortHeaders(page, sortKey)
     end
 end
 
-local function OnDataScanClick()
-    if this.inactive then return end
-    this.dataController.startSharedScan("roster")
-end
-
-function RosterManagement.CreateDataController(options)
-    local controller = options
-    controller.ready = false
-    controller.liveTracking = false
-    options.page.dataController = controller
-    options.scanButton.dataController = controller
-    options.refreshButton.dataController = controller
-    options.scanButton:SetScript("OnClick", OnDataScanClick)
-    options.refreshButton:SetScript("OnClick", OnDataScanClick)
-    return controller
-end
-
-function RosterManagement.MountControllers(page, options)
-    local guildControls = options.guildControls
-    RosterManagement.CreateVisibilityController({
-        page = page,
-        controls = page.layoutControls,
-        contentPanel = options.contentPanel,
-        contentShade = options.contentShade,
-        sortHint = options.sortHint,
-        refreshButton = guildControls.refreshButton,
-        infoButton = page.guildInfoButton,
-        addButton = page.guildAddButton,
-        controlButton = page.guildControlButton,
-        scanSaveButton = guildControls.exportButton,
-    })
-    return RosterManagement.CreateDataController({
-        page = page,
-        scanButton = guildControls.scanButton,
-        refreshButton = guildControls.refreshButton,
-        startSharedScan = options.startSharedScan,
-        requestScan = options.requestScan,
-        requestLiveScan = options.requestLiveScan,
-        cancelLiveScan = options.cancelLiveScan,
-        printMessage = options.printMessage,
-        buildSnapshot = options.buildSnapshot,
-        storeSnapshot = options.storeSnapshot,
-        refresh = options.refresh,
-    })
-end
-
 function RosterManagement.CreateRenderer(options)
     return options
 end
@@ -1049,6 +853,8 @@ local function IsRosterVisible(page)
     if page.IsVisible then return page:IsVisible() end
     return page:IsShown()
 end
+
+RosterManagement.IsVisible = IsRosterVisible
 
 function RosterManagement.InvalidateView(renderer, resetScroll)
     renderer.viewInvalidated = true
@@ -1153,129 +959,6 @@ function RosterManagement.LayoutSummary(page, summary)
     summary:SetWidth(math.max(1, width - (page.summaryWrap and 12 or page.modeButton.label:GetStringWidth() + page.modeButton:GetWidth() + 16)))
     page.modeButton:ClearAllPoints()
     page.modeButton:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -2, 6)
-end
-
-function RosterManagement.SetReady(controller, ready)
-    controller.ready = ready and true or false
-end
-
-function RosterManagement.IsReady(controller)
-    return controller.ready
-end
-
-function RosterManagement.SetRefreshPending(controller, pending)
-    controller.refreshPending = pending and true or false
-    controller.refreshButton:SetInactive(controller.refreshPending)
-    if BootyGuildDB and BootyGuildDB.rosterLiveTrackingEnabled then controller.refreshButton:Hide() end
-end
-
-function RosterManagement.HandleGuildRosterUpdate(controller, scanCompleted, scanPending)
-    if not controller.liveTracking then return false end
-    if not BootyGuildDB.rosterLiveTrackingEnabled or not IsRosterVisible(controller.page) then
-        RosterManagement.DeactivateDataController(controller)
-        return false
-    end
-    if scanCompleted or scanPending or not controller.requestLiveScan then return false end
-    if not controller.requestLiveScan() then return false end
-    RosterManagement.SetRefreshPending(controller, true)
-    return true
-end
-
-function RosterManagement.DeactivateDataController(controller)
-    if controller.cancelLiveScan and controller.cancelLiveScan() then
-        RosterManagement.SetRefreshPending(controller, false)
-    end
-    controller.liveTracking = false
-    if controller.refreshButton then controller.refreshButton:SetInactive(controller.refreshPending) end
-end
-
-function RosterManagement.ActivateDataController(controller, scanAlreadyStarted)
-    Booty.Database.Ensure()
-    if not BootyGuildDB.rosterLiveTrackingEnabled then
-        RosterManagement.DeactivateDataController(controller)
-        return
-    end
-    controller.liveTracking = true
-    if not scanAlreadyStarted then
-        if controller.requestLiveScan then
-            if controller.requestLiveScan() then RosterManagement.SetRefreshPending(controller, true) end
-        elseif not controller.requestScan("quiet") then controller.liveTracking = false end
-    end
-    controller.refreshButton:SetInactive(controller.refreshPending)
-    controller.refreshButton:Hide()
-end
-
-function RosterManagement.CreateLifecycle(page, dataController, refresh)
-    return {
-        Hide = function(self)
-            RosterManagement.DeactivateDataController(dataController)
-            page.filterController:Hide()
-            page:Hide()
-        end,
-        Show = function(self)
-            page:Show()
-            refresh(false)
-            local scanStarted = dataController.startSharedScan("roster")
-            RosterManagement.ActivateDataController(dataController, scanStarted)
-        end,
-        Refresh = function(self) refresh(false) end,
-        OnResize = function(self) refresh(false) end,
-    }
-end
-
-function RosterManagement.AttachInteractions(options)
-    local page = options.page
-    options.exportButton:SetScript("OnClick", function() options.requestScan("reload") end)
-    page.showOfflineCheck:SetScript("OnClick", function()
-        options.ensureDatabase()
-        Booty.Database.SetSetting(Booty.Database.RosterSettingKey("showOfflineMembers",page.nativeGuildTab), this:GetChecked() and true or false)
-        options.clearSelection()
-        options.refresh(true)
-    end)
-    RosterManagement.AttachModeToggle(page, page.modeButton, function()
-        options.clearSelection()
-        options.refresh(false)
-    end)
-    options.searchBox:SetScript("OnTextChanged", function() options.refresh(true) end)
-    if not page.nativeGuildTab then Booty.UI.ComponentsAPI.AttachPlaceholder(options.searchBox,"Search...") end
-    RosterManagement.SetListRefreshCallback(options.listController, options.refresh)
-
-    page.layoutElapsed = 0; page.layoutWidth = 0; page.layoutHeight = 0
-    page.tableViewport:SetScript("OnSizeChanged", function()
-        if page:IsVisible() and (math.abs(this:GetHeight() - (page.measuredHeight or 0)) > 0.5 or math.abs(this:GetWidth() - (page.measuredWidth or 0)) > 0.5) then
-            page.viewportChanged = true
-            page:SetScript("OnUpdate", page.finishLayout)
-        end
-    end)
-    local function QueueSectionLayout()
-        if page:IsVisible() then
-            page.viewportChanged = true
-            page:SetScript("OnUpdate", page.finishLayout)
-        end
-    end
-    page:SetScript("OnSizeChanged", QueueSectionLayout)
-    page:SetScript("OnShow", QueueSectionLayout)
-    page.tablePanel:SetScript("OnSizeChanged", QueueSectionLayout)
-    page.actionsPanel:SetScript("OnSizeChanged", QueueSectionLayout)
-    page.footer:SetScript("OnSizeChanged", QueueSectionLayout)
-    page.finishLayout = function()
-        this:SetScript("OnUpdate", nil)
-        if not IsRosterVisible(this) then return end
-        local currentWidth, currentHeight = this:GetWidth(), this:GetHeight()
-        if RosterManagement.NeedsLayout(currentWidth, currentHeight, this.layoutWidth, this.layoutHeight, this.viewportChanged) then
-            this.viewportChanged = nil
-            this.layoutWidth = currentWidth; this.layoutHeight = currentHeight
-            options.refresh(false)
-        end
-    end
-    page:SetScript("OnHide", function()
-        this:SetScript("OnUpdate", nil); this.fittedPanel:Hide()
-        if this.dataController then RosterManagement.DeactivateDataController(this.dataController) end
-        if this.memberMenu then this.memberMenu:Hide() end
-        if this.memberReport then this.memberReport:Hide() end
-        if this.noteEditor then this.noteEditor:Hide() end
-        if this.ownsGuildControl and GuildControlPopupFrame then GuildControlPopupFrame:Hide();this.ownsGuildControl=nil end
-    end)
 end
 
 local function PlaceRosterFilter(page, control, visible, controlWidth, x, y)
@@ -1551,36 +1234,4 @@ function RosterManagement.OpenMemberMenu(row)
     page.memberMenu.title:SetText(row.displayedMember.name)
     page.contextMemberName = row.displayedMember.name
     page.memberMenu:Open(row)
-end
-
-function RosterManagement.BindPermissionEvents(page)
-    local watcher = Booty.UI.ComponentsAPI.CreateContainer(nil, page)
-    local function Refresh(force)
-        if not IsRosterVisible(page) then return end
-        local C, service = Booty.UI.ComponentsAPI, Booty.Services.Roster
-        if service.ReadManagementState then
-            local flags, rank, rankCount, playerName = service.ReadManagementState()
-            if not force and watcher.managementFlags == flags and watcher.managementRank == rank
-                and watcher.managementRankCount == rankCount and watcher.managementPlayer == playerName then return end
-            watcher.managementFlags, watcher.managementRank = flags, rank
-            watcher.managementRankCount, watcher.managementPlayer = rankCount, playerName
-        end
-        if service.CanManage("invite") then C.SetButtonEnabled(page.guildAddButton, true); page.guildAddButton:Show() else page.guildAddButton:Hide() end
-        if service.CanManage("control") then page.guildControlButton:Show() else page.guildControlButton:Hide() end
-        if page.layoutControls then RosterManagement.LayoutChrome(page, page.layoutControls, page.footer.motd:GetText()) end
-        if page.noteTarget and not service.CanManage(page.noteTarget.key) and page.noteEditor then page.noteEditor:Hide(); page.noteTarget = nil end
-        if page.detailsWindow and page.detailsWindow:IsVisible() and page.detailsWindow.displayedMember then
-            RosterManagement.BindMemberDetails(page.detailsWindow, page.detailsWindow.displayedMember)
-        end
-        if page.listController then
-            local _, row
-            for _, row in ipairs(page.listController.rows) do
-                if row.displayedMember and row.actionPanel:IsVisible() and row.details then RosterManagement.BindMemberDetails(row, row.displayedMember) end
-            end
-        end
-    end
-    watcher:SetScript("OnEvent", function() Refresh(false) end)
-    watcher:SetScript("OnShow", function() watcher:RegisterEvent("GUILD_ROSTER_UPDATE"); watcher:RegisterEvent("PLAYER_GUILD_UPDATE"); Refresh(true) end)
-    watcher:SetScript("OnHide", function() watcher:UnregisterEvent("GUILD_ROSTER_UPDATE"); watcher:UnregisterEvent("PLAYER_GUILD_UPDATE") end)
-    page.permissionWatcher = watcher
 end
