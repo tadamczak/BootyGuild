@@ -18,6 +18,8 @@ Use **Profile → General** to add, save, load, delete or export named settings 
 
 Settings and guild dialogs open above the window that launched them, including in standalone mode.
 
+Member reports and other roster dialogs close with their Guild view. Closing the view or stopping Guild cancels pending confirmations. The native Guild tab and standalone/Suite Guild keep their member-removal confirmations separate.
+
 Member details open beside the integrated Guild window, with complete labels, compact values and spaced note fields. Promotion and demotion act immediately when your rank permits; removing a member still asks for confirmation. When **Use Booty logo** is enabled, click that logo in the integrated Guild tab to open settings.
 
 Failed startup or Resume reports its reason. Retry cleanup before resuming when Guild cannot release its previous resources safely; stored guild data is retained.

@@ -93,7 +93,7 @@ function RosterManagement.CreateGuildControls(page)
     exportButton:SetPoint("CENTER", page, "CENTER", 96, 12)
 
     page.guildInfoEditor = Booty.UI.ComponentsAPI.CreateTextEditor(ControlName(page, "GuildInfoEditor"), "Guild Information", 500, function(value)
-        RosterManagement.SaveGuildInformation(value)
+        return RosterManagement.SaveGuildInformation(value, page)
     end)
     page.guildInfoEditor.title:SetTextColor(unpack(Booty.UI.ComponentsAPI.Theme.colors.goldText))
     page.guildMotdEditor = Booty.UI.ComponentsAPI.CreateTextEditor(ControlName(page, "GuildMotdEditor"), "Guild Message of the Day", 128, function(value)

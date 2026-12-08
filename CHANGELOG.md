@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.21 — 2026-12-09
+
+- Close roster-owned dialogs and cancel their pending actions when their view hides or Guild stops; reuse them safely after restart.
+- Keep member-removal confirmations independent between standalone/Suite Guild and the native Guild tab.
+
 ## 0.1.0-dev.20 — 2026-12-09
 
 - Separate note, report and guild toolbar workflows from screen construction; preserve action targets, permissions and existing dialog behavior.

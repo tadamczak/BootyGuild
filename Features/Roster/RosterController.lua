@@ -223,10 +223,7 @@ function RosterManagement.AttachInteractions(options)
     page:SetScript("OnHide", function()
         this:SetScript("OnUpdate", nil); this.fittedPanel:Hide()
         if this.dataController then RosterManagement.DeactivateDataController(this.dataController) end
-        if this.memberMenu then this.memberMenu:Hide() end
-        if this.memberReport then this.memberReport:Hide() end
-        if this.noteEditor then this.noteEditor:Hide() end
-        if this.ownsGuildControl and GuildControlPopupFrame then GuildControlPopupFrame:Hide();this.ownsGuildControl=nil end
+        Roster.CloseMemberDialogs(this)
     end)
 end
 
@@ -247,6 +244,7 @@ function Factory.Create(parent,host,context,viewKey)
     local CurrentData,Print=context.getData,context.printMessage
     viewKey = viewKey or "roster"
     local page=NewPage(parent,host)
+    page.isAvailable=context.isAvailable
     page.nativeGuildTab = viewKey == "nativeRoster"
     page.rosterSettings=Guild.Database.GetRosterSettings(page.nativeGuildTab,{})
     local shell=Roster.CreateShell(page,parent)
@@ -296,8 +294,8 @@ function Factory.Create(parent,host,context,viewKey)
         getLowestRankIndex=Guild.Services.Roster.GetLowestRankIndex,
         getMotd=function() return Guild.Services.GuildInformation.GetMessage("Guild Message of the Day") end,
     })
-    requestAction=Roster.CreateGuildActionHandler({
-        owner=page,
+    requestAction,page.cancelMemberAction=Roster.CreateGuildActionHandler({
+        owner=page,isAvailable=context.isAvailable,
         getData=CurrentData,getSelectedName=function() return selectedName end,
         findMember=Guild.Services.Roster.FindMember,
         queueRefresh=context.queueRefresh,printMessage=Print,
@@ -315,8 +313,7 @@ function Factory.Create(parent,host,context,viewKey)
     end
     function view:Hide()
         hide(self)
-        if page.ownsGuildControl and GuildControlPopupFrame then GuildControlPopupFrame:Hide();page.ownsGuildControl=nil end
-        for _,key in ipairs({"guildInfoEditor","guildMotdEditor","guildInviteDialog","detailsWindow"}) do if page[key] then page[key]:Hide() end end
+        Roster.CloseMemberDialogs(page)
         UI.ProgressBar.Stop(self.progress)
     end
     view.frame,view.page,view.controls,view.progress=page,page,controls,Progress(page)

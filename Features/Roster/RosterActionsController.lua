@@ -4,16 +4,19 @@ local IsRosterVisible = RosterManagement.IsVisible
 
 function RosterManagement.CreateGuildActionHandler(options)
     local pendingAction
+    local popupKey = options.owner and options.owner.nativeGuildTab and "BOOTY_GUILD_NATIVE_REMOVE" or "BOOTY_GUILD_REMOVE"
     local function Finish(apiFunction, verb)
-        if pendingAction and type(apiFunction) == "function" then
-            local memberName = pendingAction.name
-            if not Booty.Services.Roster.PerformMemberAction(pendingAction.action, memberName) then pendingAction = nil; return end
+        local action = pendingAction
+        pendingAction = nil
+        if options.isAvailable and not options.isAvailable() then return end
+        if action and type(apiFunction) == "function" then
+            local memberName = action.name
+            if not Booty.Services.Roster.PerformMemberAction(action.action, memberName) then return end
             options.printMessage(verb .. " requested for " .. memberName .. ".")
             options.queueRefresh()
         end
-        pendingAction = nil
     end
-    StaticPopupDialogs["BOOTY_GUILD_REMOVE"] = {
+    StaticPopupDialogs[popupKey] = {
         bootyProjectTitle = "Remove Guild Member", bootyProjectOwner = options.owner,
         text = "%s", button1 = "Remove", button2 = "Cancel",
         OnAccept = function() Finish(GuildUninvite, "Removal") end,
@@ -21,6 +24,7 @@ function RosterManagement.CreateGuildActionHandler(options)
         timeout = 0, whileDead = 1, hideOnEscape = 1,
     }
     return function(action, requestedMember)
+        if options.isAvailable and not options.isAvailable() then return end
         if action == "refresh" then options.queueRefresh(); return end
         local data = options.getData()
         local member = requestedMember or options.findMember(data, options.getSelectedName())
@@ -29,7 +33,7 @@ function RosterManagement.CreateGuildActionHandler(options)
             Booty.Services.Roster.PerformMemberAction("group", member.name); return
         elseif action == "remove" then
             pendingAction = { name = member.name, action = action }
-            Booty.UI.ComponentsAPI.ShowOpaquePopup("BOOTY_GUILD_REMOVE", "Remove " .. member.name .. " from the guild?")
+            Booty.UI.ComponentsAPI.ShowOpaquePopup(popupKey, "Remove " .. member.name .. " from the guild?")
             return
         end
         if action == "promote" or action == "demote" then
@@ -38,6 +42,9 @@ function RosterManagement.CreateGuildActionHandler(options)
                 options.queueRefresh()
             end
         end
+    end, function()
+        pendingAction = nil
+        Booty.UI.ComponentsAPI.HideOpaquePopup(popupKey)
     end
 end
 
@@ -76,9 +83,10 @@ end
 function RosterManagement.OpenNoteEditor(row, key)
     local page, service = row.controller.page or row:GetParent(), Booty.Services.Roster
     local member = row.displayedMember
-    if not member or not service.CanManage(key) then return end
+    if not IsRosterVisible(page) or not member or not service.CanManage(key) then return end
     if not page.noteEditor then
         page.noteEditor = RosterManagement.CreateNoteEditor(page, function(value)
+            if not IsRosterVisible(page) or not page.noteEditor:IsShown() then return false end
             local target = page.noteTarget
             if not target or not service.PerformMemberAction(target.key, target.name, value) then
                 page.noteEditor:SetMessage("You cannot edit this note.", true); return false
@@ -98,13 +106,17 @@ function RosterManagement.OpenNoteEditor(row, key)
 end
 
 function RosterManagement.OpenMemberMenu(row)
-    local page = row:GetParent()
+    local page = row.controller.page or row:GetParent()
+    if not IsRosterVisible(page) or not row.displayedMember then return end
     if not page.memberMenu then
         page.memberMenu = RosterManagement.CreateMemberMenu(page, function(action)
+            if not IsRosterVisible(page) then return end
             local name = page.contextMemberName
+            if not name then return end
             if action == "report" then
                 if not page.memberReport then
                     page.memberReport = RosterManagement.CreateMemberReport(page, function(reason)
+                        if not IsRosterVisible(page) or not page.memberReport:IsShown() then return false end
                         if Booty.Services.Roster.PerformSocialAction("report", page.reportMemberName, reason) then page.memberReport:Hide()
                         else page.memberReport:SetMessage("Enter a reason; reporting requires GM ticket support.", true); return false end
                     end)
@@ -119,35 +131,50 @@ function RosterManagement.OpenMemberMenu(row)
     page.memberMenu:Open(row)
 end
 
-function RosterManagement.SaveGuildInformation(value)
+local function Available(page)
+    return not page.isAvailable or page.isAvailable()
+end
+
+function RosterManagement.SaveGuildInformation(value, page)
+    if page and (not Available(page) or not page.guildInfoEditor:IsShown()) then return false end
     Booty.Services.GuildInformation.SetInformation(value)
 end
 
 function RosterManagement.SaveGuildMessage(page, value)
+    if not Available(page) or not page.guildMotdEditor:IsShown() then return false end
     return Booty.Services.GuildInformation.SetMessage(value, page.nativeGuildTab)
 end
 
 function RosterManagement.BindGuildControls(page, controls)
     function controls.OpenGMOTD()
+        if not Available(page) then return false end
         if page.nativeGuildTab and not Booty.Services.Roster.CanManage("motd") then return false end
         page.guildMotdEditor:Open(Booty.Services.GuildInformation.GetMessage(""))
         return true
     end
     function controls.OpenGuildInformation()
+        if not Available(page) then return false end
         page.guildInfoEditor:Open(Booty.Services.GuildInformation.GetInformation())
         return true
     end
     function controls.OpenAddMember()
+        if not Available(page) then return false end
         if not Booty.Services.Roster.CanInviteMember() then return false end
         if page.guildInviteDialog and page.guildInviteDialog:IsShown() then
-            page.guildInviteDialog:Hide(); return true
+            page.inviteRequest = nil; page.guildInviteDialog:Hide(); return true
         end
         if not page.guildInviteDialog then
             page.guildInviteDialog = RosterManagement.CreateInviteDialog(page)
         end
         local dialog = page.guildInviteDialog
+        local request = {}
+        page.inviteRequest = request
         dialog:Open("Character name", function()
+            if page.inviteRequest ~= request or not Available(page) then return end
+            page.inviteRequest = nil
             Booty.Services.Roster.InviteMember(dialog.memberName:GetText())
+        end, function()
+            if page.inviteRequest == request then page.inviteRequest = nil end
         end)
         dialog.label:SetHeight(18); dialog:SetHeight(128)
         dialog.memberName:SetText(""); dialog.memberName:SetFocus()
@@ -159,6 +186,7 @@ function RosterManagement.BindGuildControls(page, controls)
     page.guildInfoButton:SetScript("OnClick", controls.OpenGuildInformation)
     page.guildAddButton:SetScript("OnClick", controls.OpenAddMember)
     page.guildControlButton:SetScript("OnClick", function()
+        if not Available(page) then return end
         if not Booty.Services.Roster.CanManage("control") then return end
         if GuildControlPopupFrame then
             if GuildControlPopupFrame:IsVisible() then GuildControlPopupFrame:Hide()
@@ -166,6 +194,18 @@ function RosterManagement.BindGuildControls(page, controls)
         elseif type(GuildControlPopupFrame_Toggle)=="function" then GuildControlPopupFrame_Toggle() end
     end)
 
+end
+
+-- Both explicit view Hide and inherited parent hide use the same owner cleanup.
+-- Clear action context before hiding controls so delayed callbacks are inert.
+function RosterManagement.CloseMemberDialogs(page)
+    page.noteTarget, page.reportMemberName, page.contextMemberName, page.inviteRequest = nil, nil, nil, nil
+    if page.cancelMemberAction then page.cancelMemberAction() end
+    local _, key
+    for _, key in ipairs({"memberMenu", "memberReport", "noteEditor", "guildInfoEditor", "guildMotdEditor", "guildInviteDialog", "detailsWindow"}) do
+        if page[key] then page[key]:Hide() end
+    end
+    if page.ownsGuildControl and GuildControlPopupFrame then GuildControlPopupFrame:Hide(); page.ownsGuildControl = nil end
 end
 
 function RosterManagement.CloseMemberNote(page, row)
