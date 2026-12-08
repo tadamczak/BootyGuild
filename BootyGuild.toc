@@ -2,20 +2,25 @@
 ## Title: BootyGuild
 ## Notes: Guild roster and guild statistics, standalone or integrated into Booty Suite.
 ## Author: Mukla
-## Version: 0.1.0-dev.17
+## Version: 0.1.0-dev.18
 ## Dependencies: BootyLib
 ## SavedVariables: BootyGuildDB
 
 Core\Bootstrap.lua
-Core\Database.lua
-Core\GuildScanController.lua
-Services\RankDisplayPolicy.lua
-Services\RosterService.lua
-Modules\RosterManagement.lua
-Modules\RosterDetails.lua
-Modules\NativeGuildLayout.lua
-Modules\GuildStatistics.lua
-Core\SettingsSchema.lua
-Modules\NativeGuildTab.lua
-Modules\Controller.lua
-BootyGuild.lua
+Core\GuildDatabaseService.lua
+Features\Roster\GuildScanController.lua
+Features\Roster\RankDisplayPolicy.lua
+Features\Roster\RosterService.lua
+Features\Roster\GuildPermissionsPolicy.lua
+Features\Roster\GuildMemberActionService.lua
+Features\Roster\RosterScreen.lua
+Features\Roster\RosterDetailsScreen.lua
+Features\NativeGuild\NativeGuildLayoutScreen.lua
+Features\Statistics\GuildStatisticsService.lua
+Features\Statistics\GuildStatisticsScreen.lua
+Core\Settings.lua
+Features\NativeGuild\NativeGuildTabAdapter.lua
+Features\Roster\RosterController.lua
+Features\Statistics\GuildStatisticsController.lua
+Core\GuildLifecycleController.lua
+BootyGuildAPI.lua

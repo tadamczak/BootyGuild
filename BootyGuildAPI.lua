@@ -66,5 +66,6 @@ Guild.Product={
     BeginSettingsBatch=Controller.BeginSettingsBatch,EndSettingsBatch=Controller.EndSettingsBatch,
     OnSettingsProfileApplied=Controller.OnSettingsProfileApplied,
     Stop=Controller.Stop,Start=Controller.Start,IsBusy=Controller.IsBusy,
+    GetGuildDirectoryDemand=Controller.IsBusy,
 }
 BootyLib.RegisterProduct(Guild.Product)
