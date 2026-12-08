@@ -26,10 +26,38 @@ function GuildStatistics.ToggleEntry(controller, entry)
 end
 
 local Service = Booty.Services.GuildStatistics
-local ClearDerivedModel, ProjectEntries = Service.ClearDerivedModel, Service.ProjectEntries
+-- Keep the legacy view fields available to callers, but pass only data to
+-- calculations. The projection aliases existing buffers instead of copying rows.
+local modelFields = {"model", "selectedRanks", "selectedClasses", "knownRanks", "knownClasses",
+    "expandedGroups", "expandedRawSections", "rawRanks", "rawRankOrder", "rawClasses", "rawLevels",
+    "rawRankMembers", "rawClassMembers", "rawLevelMembers", "sortKey", "sortAscending", "groupBy",
+    "rawMode", "modelDirty", "projectionDirty"}
+local function ModelState(controller)
+    local state = controller.modelState
+    if not state then state = {table={}}; controller.modelState = state end
+    for _, key in ipairs(modelFields) do state[key] = controller[key] end
+    state.table.memberScratch = controller.table.memberScratch
+    state.table.entries = controller.table.entries
+    return state
+end
+local function ApplyModelState(controller, state)
+    controller.modelDirty, controller.projectionDirty = state.modelDirty, state.projectionDirty
+end
+local function ClearDerivedModel(controller)
+    local state = ModelState(controller)
+    Service.ClearDerivedModel(state)
+    ApplyModelState(controller, state)
+end
+local function ProjectEntries(controller)
+    local state = ModelState(controller)
+    Service.ProjectEntries(state)
+    ApplyModelState(controller, state)
+end
 local function BuildModel(controller,data)
-    Service.BuildModel(controller,data,controller.search:GetText(),controller.level:GetText(),
+    local state = ModelState(controller)
+    Service.BuildModel(state,data,controller.search:GetText(),controller.level:GetText(),
         controller.rankGroup.panel.selectionTouched,controller.classGroup.panel.selectionTouched)
+    ApplyModelState(controller, state)
     UI.FilterPanel.Refresh(controller.rankGroup.panel, controller.model.ranks, controller.selectedRanks, controller.filterChanged, true)
     UI.FilterPanel.Refresh(controller.classGroup.panel, controller.model.classes, controller.selectedClasses, controller.filterChanged, true)
 end

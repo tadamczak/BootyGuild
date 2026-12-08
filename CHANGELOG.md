@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.20 — 2026-12-09
+
+- Separate note, report and guild toolbar workflows from screen construction; preserve action targets, permissions and existing dialog behavior.
+- Pass reusable data buffers to statistics calculations without presentation objects. Preserve public APIs, profiles and saved guild data.
+
 ## 0.1.0-dev.19 — 2026-12-08
 
 - Complete roster/statistics controller ownership, isolate guild information writes and roster queries, and coordinate feature views through explicit operations.

@@ -72,3 +72,104 @@ function RosterManagement.BindPermissionEvents(page)
     watcher:SetScript("OnHide", function() watcher:UnregisterEvent("GUILD_ROSTER_UPDATE"); watcher:UnregisterEvent("PLAYER_GUILD_UPDATE") end)
     page.permissionWatcher = watcher
 end
+
+function RosterManagement.OpenNoteEditor(row, key)
+    local page, service = row.controller.page or row:GetParent(), Booty.Services.Roster
+    local member = row.displayedMember
+    if not member or not service.CanManage(key) then return end
+    if not page.noteEditor then
+        page.noteEditor = RosterManagement.CreateNoteEditor(page, function(value)
+            local target = page.noteTarget
+            if not target or not service.PerformMemberAction(target.key, target.name, value) then
+                page.noteEditor:SetMessage("You cannot edit this note.", true); return false
+            end
+            target.member[target.key] = value
+            if target.row.displayedMember == target.member then
+                RosterManagement.BindMemberDetails(target.row, target.member)
+                target.row.notes:SetText(target.member.publicNote or "")
+            end
+            if target.row.controller.onAction then target.row.controller.onAction("refresh") end
+            return true
+        end)
+    end
+    page.noteTarget = { name = member.name, member = member, row = row, key = key }
+    page.noteEditor.title:SetText(key == "publicNote" and "Set Player Note" or "Set Officer Note")
+    page.noteEditor:Open(member[key] or ""); page.noteEditor:BringToFront(600)
+end
+
+function RosterManagement.OpenMemberMenu(row)
+    local page = row:GetParent()
+    if not page.memberMenu then
+        page.memberMenu = RosterManagement.CreateMemberMenu(page, function(action)
+            local name = page.contextMemberName
+            if action == "report" then
+                if not page.memberReport then
+                    page.memberReport = RosterManagement.CreateMemberReport(page, function(reason)
+                        if Booty.Services.Roster.PerformSocialAction("report", page.reportMemberName, reason) then page.memberReport:Hide()
+                        else page.memberReport:SetMessage("Enter a reason; reporting requires GM ticket support.", true); return false end
+                    end)
+                end
+                page.reportMemberName = name
+                page.memberReport:Open(""); page.memberReport:BringToFront(600); page.memberReport:SetMessage("Report " .. name .. ": describe the issue for a GM.", false)
+            else Booty.Services.Roster.PerformSocialAction(action, name) end
+        end)
+    end
+    page.memberMenu.title:SetText(row.displayedMember.name)
+    page.contextMemberName = row.displayedMember.name
+    page.memberMenu:Open(row)
+end
+
+function RosterManagement.SaveGuildInformation(value)
+    Booty.Services.GuildInformation.SetInformation(value)
+end
+
+function RosterManagement.SaveGuildMessage(page, value)
+    return Booty.Services.GuildInformation.SetMessage(value, page.nativeGuildTab)
+end
+
+function RosterManagement.BindGuildControls(page, controls)
+    function controls.OpenGMOTD()
+        if page.nativeGuildTab and not Booty.Services.Roster.CanManage("motd") then return false end
+        page.guildMotdEditor:Open(Booty.Services.GuildInformation.GetMessage(""))
+        return true
+    end
+    function controls.OpenGuildInformation()
+        page.guildInfoEditor:Open(Booty.Services.GuildInformation.GetInformation())
+        return true
+    end
+    function controls.OpenAddMember()
+        if not Booty.Services.Roster.CanInviteMember() then return false end
+        if page.guildInviteDialog and page.guildInviteDialog:IsShown() then
+            page.guildInviteDialog:Hide(); return true
+        end
+        if not page.guildInviteDialog then
+            page.guildInviteDialog = RosterManagement.CreateInviteDialog(page)
+        end
+        local dialog = page.guildInviteDialog
+        dialog:Open("Character name", function()
+            Booty.Services.Roster.InviteMember(dialog.memberName:GetText())
+        end)
+        dialog.label:SetHeight(18); dialog:SetHeight(128)
+        dialog.memberName:SetText(""); dialog.memberName:SetFocus()
+        return true
+    end
+    function controls.GetQuickState()
+        return { gmotd = true, guildInformation = true, addMember = Booty.Services.Roster.CanInviteMember() }
+    end
+    page.guildInfoButton:SetScript("OnClick", controls.OpenGuildInformation)
+    page.guildAddButton:SetScript("OnClick", controls.OpenAddMember)
+    page.guildControlButton:SetScript("OnClick", function()
+        if not Booty.Services.Roster.CanManage("control") then return end
+        if GuildControlPopupFrame then
+            if GuildControlPopupFrame:IsVisible() then GuildControlPopupFrame:Hide()
+            else GuildControlPopupFrame:Show();page.ownsGuildControl=true end
+        elseif type(GuildControlPopupFrame_Toggle)=="function" then GuildControlPopupFrame_Toggle() end
+    end)
+
+end
+
+function RosterManagement.CloseMemberNote(page, row)
+    if page.noteTarget and page.noteTarget.row == row and page.noteEditor then
+        page.noteEditor:Hide(); page.noteTarget = nil
+    end
+end

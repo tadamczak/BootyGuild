@@ -93,11 +93,11 @@ function RosterManagement.CreateGuildControls(page)
     exportButton:SetPoint("CENTER", page, "CENTER", 96, 12)
 
     page.guildInfoEditor = Booty.UI.ComponentsAPI.CreateTextEditor(ControlName(page, "GuildInfoEditor"), "Guild Information", 500, function(value)
-        Booty.Services.GuildInformation.SetInformation(value)
+        RosterManagement.SaveGuildInformation(value)
     end)
     page.guildInfoEditor.title:SetTextColor(unpack(Booty.UI.ComponentsAPI.Theme.colors.goldText))
     page.guildMotdEditor = Booty.UI.ComponentsAPI.CreateTextEditor(ControlName(page, "GuildMotdEditor"), "Guild Message of the Day", 128, function(value)
-        return Booty.Services.GuildInformation.SetMessage(value, page.nativeGuildTab)
+        return RosterManagement.SaveGuildMessage(page, value)
     end)
     OwnNativeDialog(page, page.guildInfoEditor); OwnNativeDialog(page, page.guildMotdEditor)
     page.guildInfoButton = Booty.UI.ComponentsAPI.CreateButton(page.actionsPanel or page, nil, "Guild Information", 108, 22)
@@ -112,53 +112,7 @@ function RosterManagement.CreateGuildControls(page)
     RosterManagement.BindPermissionEvents(page)
 
     local controls = { scanButton = scanButton, refreshButton = refreshButton, exportButton = exportButton }
-    function controls.OpenGMOTD()
-        if page.nativeGuildTab and not Booty.Services.Roster.CanManage("motd") then return false end
-        page.guildMotdEditor:Open(Booty.Services.GuildInformation.GetMessage(""))
-        return true
-    end
-    function controls.OpenGuildInformation()
-        page.guildInfoEditor:Open(Booty.Services.GuildInformation.GetInformation())
-        return true
-    end
-    function controls.OpenAddMember()
-        if not Booty.Services.Roster.CanInviteMember() then return false end
-        if page.guildInviteDialog and page.guildInviteDialog:IsShown() then
-            page.guildInviteDialog:Hide(); return true
-        end
-        if not page.guildInviteDialog then
-            local C = Booty.UI.ComponentsAPI
-            local dialog = C.Window.CreateProjectConfirmation(ControlName(page, "GuildInvite"), "Add Member", "Invite", "roster", {modal=false})
-            OwnNativeDialog(page, dialog)
-            dialog:SetWidth(320)
-            dialog.memberName = C.CreateFramedEditBox(dialog, ControlName(page, "GuildInviteName"), 304)
-            dialog.memberName:SetPoint("TOPLEFT", dialog, "TOPLEFT", 8, -62); dialog.memberName:SetMaxLetters(24)
-            dialog.memberName:SetScript("OnEscapePressed", function() dialog:Hide() end)
-            dialog.memberName:SetScript("OnEnterPressed", function() dialog.yes:GetScript("OnClick")() end)
-            local hidden=dialog:GetScript("OnHide")
-            dialog:SetScript("OnHide", function() if hidden then hidden() end;dialog.memberName:ClearFocus() end)
-            page.guildInviteDialog = dialog
-        end
-        local dialog = page.guildInviteDialog
-        dialog:Open("Character name", function()
-            Booty.Services.Roster.InviteMember(dialog.memberName:GetText())
-        end)
-        dialog.label:SetHeight(18); dialog:SetHeight(128)
-        dialog.memberName:SetText(""); dialog.memberName:SetFocus()
-        return true
-    end
-    function controls.GetQuickState()
-        return { gmotd = true, guildInformation = true, addMember = Booty.Services.Roster.CanInviteMember() }
-    end
-    page.guildInfoButton:SetScript("OnClick", controls.OpenGuildInformation)
-    page.guildAddButton:SetScript("OnClick", controls.OpenAddMember)
-    page.guildControlButton:SetScript("OnClick", function()
-        if not Booty.Services.Roster.CanManage("control") then return end
-        if GuildControlPopupFrame then
-            if GuildControlPopupFrame:IsVisible() then GuildControlPopupFrame:Hide()
-            else GuildControlPopupFrame:Show();page.ownsGuildControl=true end
-        elseif type(GuildControlPopupFrame_Toggle)=="function" then GuildControlPopupFrame_Toggle() end
-    end)
+    RosterManagement.BindGuildControls(page, controls)
 
     page.footer = Booty.UI.ComponentsAPI.CreateControl(nil, page)
     page.footer:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 4, 4); page.footer:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -4, 4); page.footer:SetHeight(38)
@@ -1147,30 +1101,11 @@ function RosterManagement.CreateMemberDetails(row)
     Note("officerNote", "Officer's Note:")
 end
 
-function RosterManagement.OpenNoteEditor(row, key)
-    local page, C, service = row.controller.page or row:GetParent(), Booty.UI.ComponentsAPI, Booty.Services.Roster
-    local member = row.displayedMember
-    if not member or not service.CanManage(key) then return end
-    if not page.noteEditor then
-        page.noteEditor = C.CreateTextEditor(ControlName(page, "RosterNoteEditor"), "", 31, function(value)
-            local target = page.noteTarget
-            if not target or not service.PerformMemberAction(target.key, target.name, value) then
-                page.noteEditor:SetMessage("You cannot edit this note.", true); return false
-            end
-            target.member[target.key] = value
-            if target.row.displayedMember == target.member then
-                RosterManagement.BindMemberDetails(target.row, target.member)
-                target.row.notes:SetText(target.member.publicNote or "")
-            end
-            if target.row.controller.onAction then target.row.controller.onAction("refresh") end
-            return true
-        end)
-        page.noteEditor.save:SetText("Accept")
-        OwnNativeDialog(page, page.noteEditor)
-    end
-    page.noteTarget = { name = member.name, member = member, row = row, key = key }
-    page.noteEditor.title:SetText(key == "publicNote" and "Set Player Note" or "Set Officer Note")
-    page.noteEditor:Open(member[key] or ""); page.noteEditor:BringToFront(600)
+function RosterManagement.CreateNoteEditor(page, onSave)
+    local editor = Booty.UI.ComponentsAPI.CreateTextEditor(ControlName(page, "RosterNoteEditor"), "", 31, onSave)
+    editor.save:SetText("Accept")
+    OwnNativeDialog(page, editor)
+    return editor
 end
 
 function RosterManagement.BindMemberDetails(row, member)
@@ -1209,29 +1144,30 @@ function RosterManagement.BindMemberDetails(row, member)
     if row.detailsWindow then RosterManagement.LayoutDetailsWindow(row, member) end
 end
 
-function RosterManagement.OpenMemberMenu(row)
-    local page, C = row:GetParent(), Booty.UI.ComponentsAPI
-    if not page.memberMenu then
-        page.memberMenu = C.CreateContextMenu(page, {
-            { "Whisper", "whisper" }, { "Invite", "group" }, { "Target", "target" },
-            { "Report", "report" }, { "Ignore Player", "ignore" },
-        }, function(action)
-            local name = page.contextMemberName
-            if action == "report" then
-                if not page.memberReport then
-                    page.memberReport = C.CreateTextEditor(ControlName(page, "RosterReport"), "Report player", 1000, function(reason)
-                        if Booty.Services.Roster.PerformSocialAction("report", page.reportMemberName, reason) then page.memberReport:Hide()
-                        else page.memberReport:SetMessage("Enter a reason; reporting requires GM ticket support.", true); return false end
-                    end)
-                    OwnNativeDialog(page, page.memberReport)
-                    page.memberReport.save:SetText("Submit")
-                end
-                page.reportMemberName = name
-                page.memberReport:Open(""); page.memberReport:BringToFront(600); page.memberReport:SetMessage("Report " .. name .. ": describe the issue for a GM.", false)
-            else Booty.Services.Roster.PerformSocialAction(action, name) end
-        end)
-    end
-    page.memberMenu.title:SetText(row.displayedMember.name)
-    page.contextMemberName = row.displayedMember.name
-    page.memberMenu:Open(row)
+function RosterManagement.CreateMemberMenu(page, onAction)
+    return Booty.UI.ComponentsAPI.CreateContextMenu(page, {
+        { "Whisper", "whisper" }, { "Invite", "group" }, { "Target", "target" },
+        { "Report", "report" }, { "Ignore Player", "ignore" },
+    }, onAction)
+end
+
+function RosterManagement.CreateMemberReport(page, onSave)
+    local editor = Booty.UI.ComponentsAPI.CreateTextEditor(ControlName(page, "RosterReport"), "Report player", 1000, onSave)
+    OwnNativeDialog(page, editor)
+    editor.save:SetText("Submit")
+    return editor
+end
+
+function RosterManagement.CreateInviteDialog(page)
+    local C = Booty.UI.ComponentsAPI
+    local dialog = C.Window.CreateProjectConfirmation(ControlName(page, "GuildInvite"), "Add Member", "Invite", "roster", {modal=false})
+    OwnNativeDialog(page, dialog)
+    dialog:SetWidth(320)
+    dialog.memberName = C.CreateFramedEditBox(dialog, ControlName(page, "GuildInviteName"), 304)
+    dialog.memberName:SetPoint("TOPLEFT", dialog, "TOPLEFT", 8, -62); dialog.memberName:SetMaxLetters(24)
+    dialog.memberName:SetScript("OnEscapePressed", function() dialog:Hide() end)
+    dialog.memberName:SetScript("OnEnterPressed", function() dialog.yes:GetScript("OnClick")() end)
+    local hidden=dialog:GetScript("OnHide")
+    dialog:SetScript("OnHide", function() if hidden then hidden() end;dialog.memberName:ClearFocus() end)
+    return dialog
 end

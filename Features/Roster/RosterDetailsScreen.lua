@@ -116,7 +116,7 @@ function Roster.UpdateDetailsWindow(page, member)
         window.rankValue = C.CreateComponentLabel(window, "", "white")
         window.lastOnlineValue = C.CreateComponentLabel(window, "", "white")
         window:SetScript("OnHide", function()
-            if page.noteTarget and page.noteTarget.row == window and page.noteEditor then page.noteEditor:Hide(); page.noteTarget = nil end
+            Roster.CloseMemberNote(page, window)
         end)
     end
     window.displayedMember = member
