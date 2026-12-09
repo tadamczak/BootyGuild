@@ -1,6 +1,22 @@
 local Booty = BootyGuild
 local RosterManagement = Booty.Modules.RosterManagement
 local IsRosterVisible = RosterManagement.IsVisible
+local guildControlOwner, guildControlWindow
+local observedGuildControls = setmetatable({}, { __mode = "k" })
+
+local function ObserveGuildControl(window)
+    if guildControlWindow ~= window then
+        guildControlOwner, guildControlWindow = nil, window
+    end
+    if observedGuildControls[window] then return end
+    observedGuildControls[window] = true
+    local onHide = window:GetScript("OnHide")
+    window:SetScript("OnHide", function()
+        -- Native close releases the claim before another caller can reopen it.
+        if guildControlWindow == window then guildControlOwner = nil end
+        if onHide then onHide() end
+    end)
+end
 
 function RosterManagement.CreateGuildActionHandler(options)
     local pendingAction
@@ -189,9 +205,22 @@ function RosterManagement.BindGuildControls(page, controls)
         if not Available(page) then return end
         if not Booty.Services.Roster.CanManage("control") then return end
         if GuildControlPopupFrame then
-            if GuildControlPopupFrame:IsVisible() then GuildControlPopupFrame:Hide()
-            else GuildControlPopupFrame:Show();page.ownsGuildControl=true end
-        elseif type(GuildControlPopupFrame_Toggle)=="function" then GuildControlPopupFrame_Toggle() end
+            local window = GuildControlPopupFrame
+            ObserveGuildControl(window)
+            if window:IsVisible() then
+                guildControlOwner = nil
+                window:Hide()
+            else
+                guildControlOwner = page
+                window:Show()
+            end
+        elseif type(GuildControlPopupFrame_Toggle) == "function" then
+            GuildControlPopupFrame_Toggle()
+            if GuildControlPopupFrame and GuildControlPopupFrame:IsVisible() then
+                ObserveGuildControl(GuildControlPopupFrame)
+                guildControlOwner = page
+            end
+        end
     end)
 
 end
@@ -205,7 +234,11 @@ function RosterManagement.CloseMemberDialogs(page)
     for _, key in ipairs({"memberMenu", "memberReport", "noteEditor", "guildInfoEditor", "guildMotdEditor", "guildInviteDialog", "detailsWindow"}) do
         if page[key] then page[key]:Hide() end
     end
-    if page.ownsGuildControl and GuildControlPopupFrame then GuildControlPopupFrame:Hide(); page.ownsGuildControl = nil end
+    if guildControlOwner == page then
+        local window = guildControlWindow
+        guildControlOwner = nil
+        if window then window:Hide() end
+    end
 end
 
 function RosterManagement.CloseMemberNote(page, row)

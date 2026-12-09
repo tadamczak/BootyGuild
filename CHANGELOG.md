@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.22 — 2026-12-09
+
+- Track one current owner of native Guild Control across both Guild views. Closing the former view no longer closes the new owner's window; native close and Guild shutdown release ownership.
+
 ## 0.1.0-dev.21 — 2026-12-09
 
 - Close roster-owned dialogs and cancel their pending actions when their view hides or Guild stops; reuse them safely after restart.
