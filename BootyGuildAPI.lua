@@ -29,9 +29,9 @@ function Guild.GetProfilingTargets()
     local descriptor = D.CreateProfilingDescriptor(Guild.version,
         "Guild event dispatch, roster scans, roster refresh and statistics layout. Targets are inspected at Start; unopened views are not initialized.")
     local service = Guild.Services.Roster
-    D.AddProfilingFunction(descriptor, Controller, "HandleEvent", "Guild events")
+    D.AddProfilingFunction(descriptor, Controller, "HandleEvent", "Guild events", false, 2, 0)
     D.AddProfilingFunction(descriptor, service, "BuildSnapshot", "Roster snapshot")
-    D.AddProfilingFunction(descriptor, service, "StepSnapshot", "Roster snapshot step")
+    D.AddProfilingFunction(descriptor, service, "StepSnapshot", "Roster snapshot step", false, 3, 3)
     D.AddProfilingFunction(descriptor, service, "FinishSnapshot", "Roster snapshot finish")
     -- The staged scan retains callbacks at initialization; wrap its actual
     -- callable slots as well as direct service entry points.

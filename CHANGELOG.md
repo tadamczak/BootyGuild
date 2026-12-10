@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.23 — 2026-12-10
+
+- Declare verified profiling call signatures for safe BootyProfiler timing and heap attribution; gameplay behavior is unchanged.
+
 ## 0.1.0-dev.22 — 2026-12-09
 
 - Track one current owner of native Guild Control across both Guild views. Closing the former view no longer closes the new owner's window; native close and Guild shutdown release ownership.
