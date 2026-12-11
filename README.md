@@ -10,9 +10,9 @@ Install `BootyGuild` with `BootyLib` 1.0.1-dev.9 or later in `Interface/AddOns`,
 
 Join a guild to use Guild and Guild Stats. Scan Guild Data to capture the roster. Live tracking is on by default and refreshes guild data only while a Guild view is visible; an existing saved opt-out is preserved. Guild Stats supports sorting, filters and grouped or raw results. Export Guild captures fresh data and offers a reload to save it to disk. Reload waits until other Booty products have no active raid or recording.
 
-In Settings, open **BootyGuild → Game UI → Guild → General** and enable **Use BootyGuild as default Guild tab** to show the roster inside the game's Guild tab. It is off by default; turning it off restores the original Guild view. **Use Booty logo** replaces the portrait while this tab is open.
+In Settings, open **Integrated UI → General** under **BootyGuild** and enable **Use BootyGuild as default Guild tab** to show the roster inside the game's Guild tab. It is off by default. Turning it off restores the original Guild view. **Use Booty logo** replaces the portrait while this tab is open.
 
-The integrated view uses native-style headers, rows and buttons, with the member count above the Guild Message of the Day. Guild Control is available to the guild leader. **Integrated Layout → Display / Member tile color** customizes this view when the replacement is enabled. Both views share guild data.
+The integrated view uses native-style headers, rows and buttons, with the member count above the Guild Message of the Day. Guild Control is available to the guild leader. Use **Display** and **Member tile color** under **Integrated UI** to customize this view when the replacement is enabled. **Addon UI** has its own **General**, **Display** and **Member tile color** pages. Both views share guild data.
 
 Use **Profile → General** to add, save, load, delete or export named settings profiles in either standalone mode or Booty Suite. Reset restores settings defaults and retains guild data.
 

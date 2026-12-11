@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.24 — 2026-12-11
+
+- Flatten Guild Settings under Addon UI and Integrated UI.
+
 ## 0.1.0-dev.23 — 2026-12-10
 
 - Declare verified profiling call signatures for safe BootyProfiler timing and heap attribution; gameplay behavior is unchanged.
