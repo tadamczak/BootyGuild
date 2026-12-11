@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.25 — 2026-12-11
+
+- List Addon UI first. Move native Player details style to Integrated UI → General.
+- Reclaim roster and statistics space with compact scrollbars.
+
 ## 0.1.0-dev.24 — 2026-12-11
 
 - Flatten Guild Settings under Addon UI and Integrated UI.

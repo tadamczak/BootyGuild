@@ -11,9 +11,6 @@ end
 
 local integratedUI = "Integrated UI"
 local function NativeEnabled(db) return db.useBootyGuildTab == true end
-Field("useBootyGuildTab","Use BootyGuild as default Guild tab","checkbox",{integratedUI,"General"},
-    {default=false,tooltip="Show the BootyGuild roster inside the game's Guild tab. Disable to restore the native Guild view."})
-Field("useBootyGuildLogo","Use Booty logo","checkbox",{integratedUI,"General"},{default=false,enabled=NativeEnabled})
 Field("playerDetailsStyle","Player details style","choice",{"Addon UI","General"},
     {choices={{value="collapsible",label="Collapsible"},{value="window",label="Window"}}})
 Field("rosterLiveTrackingEnabled","Live tracking","checkbox",{"Addon UI","General"},
@@ -38,16 +35,19 @@ Field("rosterOddLightness","Odd record lightness (%)","slider",{"Addon UI","Memb
 -- named profile snapshots without duplicating that checkbox in Settings.
 Field("showOfflineMembers","Show offline members","checkbox",{"Addon UI","General"},{profileOnly=true,default=true})
 
+Field("useBootyGuildTab","Use BootyGuild as default Guild tab","checkbox",{integratedUI,"General"},
+    {default=false,tooltip="Show the BootyGuild roster inside the game's Guild tab. Disable to restore the native Guild view."})
+Field("useBootyGuildLogo","Use Booty logo","checkbox",{integratedUI,"General"},{default=false,enabled=NativeEnabled})
 local function NativeField(key,label,kind,section,extra)
     extra=extra or {};extra.enabled=extra.enabled or NativeEnabled
     extra.default=Guild.Database.Defaults[Guild.Database.NativeRosterKeys[key]]
     Field(Guild.Database.NativeRosterKeys[key],label,kind,{integratedUI,section},extra)
 end
+NativeField("playerDetailsStyle","Player details style","choice","General",{choices={{value="window",label="Window"},{value="collapsible",label="Collapsible"}}})
 for _,item in ipairs(display) do
     NativeField("rosterShow"..item[1],item[2],"checkbox","Display",item[1]=="OfficerNote" and
         {enabled=function(db) return NativeEnabled(db) and Guild.Services.Roster.CanManage("viewOfficerNote") end} or nil)
 end
-NativeField("playerDetailsStyle","Player details style","choice","Display",{choices={{value="window",label="Window"},{value="collapsible",label="Collapsible"}}})
 NativeField("rosterClassColors","Use class colors","checkbox","Member tile color")
 NativeField("rosterBackgroundColor","Background color","color","Member tile color")
 NativeField("rosterBackgroundOpacity","Background opacity (%)","slider","Member tile color",{min=0,max=100,step=1})

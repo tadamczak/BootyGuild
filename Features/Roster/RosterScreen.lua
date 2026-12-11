@@ -711,9 +711,10 @@ function RosterManagement.RenderList(page, visibleMembers, columns, selectedName
     end
     local availableHeight = page.tablePanel and math.max(0, panelHeight + rowsTop - bottom) or math.max(0, page.tableViewport:GetHeight())
     local visibleRowCount = RosterManagement.CalculateVisibleRows(availableHeight, rowHeight, selectedName ~= nil and RosterManagement.GetSettings(page).playerDetailsStyle ~= "window")
-    local needsScroll = table.getn(visibleMembers) > visibleRowCount
-    local leftInset=page.nativeGuildTab and 0 or 6
-    local rightInset = needsScroll and (page.nativeGuildTab and 20 or 24) or (page.nativeGuildTab and 0 or 6)
+    local UI = Booty.UI.ComponentsAPI
+    local showScrollbar = table.getn(visibleMembers) > visibleRowCount and availableHeight >= 48
+    local leftInset = page.nativeGuildTab and 0 or 6
+    local rightInset = leftInset + (showScrollbar and UI.ScrollGutter or 0)
     controller.viewportRightInset = rightInset
     local tableWidth = math.max(1, panelWidth - leftInset - rightInset)
     if page.viewportBody ~= body or page.viewportTop ~= rowsTop or page.viewportInset ~= rightInset then
@@ -721,11 +722,6 @@ function RosterManagement.RenderList(page, visibleMembers, columns, selectedName
         page.tableViewport:ClearAllPoints()
         page.tableViewport:SetPoint("TOPLEFT", body, "TOPLEFT", leftInset, rowsTop)
         page.tableViewport:SetPoint("TOPRIGHT", body, "TOPRIGHT", -rightInset, rowsTop)
-    end
-    -- Measure settled native edges, not a width captured before parent anchors resolve.
-    if not page.nativeGuildTab and page.tableViewport.GetLeft and page.tableViewport.GetRight then
-        local left, right = page.tableViewport:GetLeft(), page.tableViewport:GetRight()
-        if left and right and right > left then tableWidth = right - left end
     end
     if resetScroll == true then
         controller.scrollFrame.offset = 0
@@ -740,8 +736,8 @@ function RosterManagement.RenderList(page, visibleMembers, columns, selectedName
     local scrollbar = getglobal(ControlName(page, "RosterScrollFrameScrollBar"))
     if scrollbar then
         scrollbar:ClearAllPoints()
-        scrollbar:SetPoint("TOPRIGHT", body, "TOPRIGHT", -6, rowsTop - 16)
-        scrollbar:SetPoint("BOTTOMRIGHT", page.tableViewport, "BOTTOMRIGHT", rightInset - 6, 16)
+        UI.SetScrollBarPoint(scrollbar, "TOPRIGHT", body, "TOPRIGHT", -leftInset, rowsTop - 16)
+        UI.SetScrollBarPoint(scrollbar, "BOTTOMRIGHT", page.tableViewport, "BOTTOMRIGHT", rightInset - leftInset, 16)
     end
     if selectedName and (selectedName ~= controller.lastSelectedName or visibleRowCount ~= controller.lastVisibleRowCount or availableHeight ~= controller.lastViewportHeight or tableWidth ~= controller.lastTableWidth) then
         local memberIndex
@@ -760,7 +756,7 @@ function RosterManagement.RenderList(page, visibleMembers, columns, selectedName
     controller.lastSelectedName = selectedName
     controller.lastVisibleRowCount = visibleRowCount
     local offset = Booty.UI.ComponentsAPI.UpdateScrollFrame(controller.scrollFrame, table.getn(visibleMembers), visibleRowCount, rowHeight)
-    Booty.UI.ComponentsAPI.SetScrollBarVisible(scrollbar, needsScroll and availableHeight >= 48)
+    UI.SetScrollBarVisible(scrollbar, showScrollbar)
     page.measuredCapacity = visibleRowCount
     page.measuredOffset = offset
     page.measuredCount = table.getn(visibleMembers)
